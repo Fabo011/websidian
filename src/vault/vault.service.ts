@@ -35,6 +35,9 @@ const TEXT_EXTENSIONS = new Set([
   'chat',
   'json',
   'csv',
+  // vCard address books, edited in the Contacts tab
+  'vcf',
+  'vcard',
   'tsv',
   'yml',
   'yaml',

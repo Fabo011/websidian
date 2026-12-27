@@ -276,7 +276,7 @@ function closeModal(result) {
   if (pending) pending.resolve(result);
 }
 
-function openModal({ title, message, isPrompt, value, placeholder, okText, cancelText, danger, inputType, hideCancel }) {
+function openModal({ title, message, isPrompt, value, placeholder, okText, cancelText, danger, inputType, hideCancel, extraText }) {
   return new Promise((resolve) => {
     // If another modal is open, cancel it first.
     if (modalActive) closeModal(isPromptDefault(modalActive));
@@ -308,6 +308,11 @@ function openModal({ title, message, isPrompt, value, placeholder, okText, cance
     cancel.textContent = cancelText || t('cancel');
     cancel.hidden = !!hideCancel;
     ok.classList.toggle('btn-danger', !!danger);
+    // Optional third answer (uiChoice), e.g. "Skip all" next to "Overwrite all".
+    const extra = $('#modal-extra');
+    extra.textContent = extraText || '';
+    extra.hidden = !extraText;
+    msgEl.classList.toggle('modal-message-lines', !!message && message.includes('\n'));
 
     $('#modal-overlay').hidden = false;
     // Suspend the storage-setup nudge: only one blocking dialog at a time.
@@ -361,6 +366,16 @@ function uiConfirm(title, opts) {
   );
 }
 
+/**
+ * Three-way question: resolves to 'ok' (okText), 'extra' (extraText) or null
+ * (cancel / Escape / backdrop). One dialog instead of one per item.
+ */
+function uiChoice(title, opts) {
+  return openModal({ title, isPrompt: false, ...(opts || {}) }).then((r) =>
+    r === true ? 'ok' : r === 'extra' ? 'extra' : null,
+  );
+}
+
 /** Styled replacement for window.alert. Resolves when dismissed. */
 function uiAlert(title, opts) {
   return openModal({
@@ -375,6 +390,9 @@ function uiAlert(title, opts) {
 (function setupModalEvents() {
   $('#modal-ok').addEventListener('click', () => modalConfirm(true));
   $('#modal-cancel').addEventListener('click', () => modalConfirm(false));
+  $('#modal-extra').addEventListener('click', () => {
+    if (modalActive && !modalActive.isPrompt) closeModal('extra');
+  });
   $('#modal-overlay').addEventListener('click', (e) => {
     if (e.target === $('#modal-overlay')) modalConfirm(false);
   });
@@ -396,18 +414,20 @@ const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'];
 // Editable text/code files (must mirror TEXT_EXTENSIONS in vault.service.ts).
 const TEXT_EXTS = [
   'md', 'markdown', 'txt', 'json', 'csv', 'tsv', 'yml', 'yaml', 'toml', 'ini',
-  'conf', 'cfg', 'env', 'properties', 'xml', 'log',
+  'conf', 'cfg', 'env', 'properties', 'xml', 'log', 'vcf', 'vcard',
   'html', 'htm', 'css', 'scss', 'sass', 'less',
   'js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx', 'py', 'rb', 'php', 'java', 'kt',
   'kts', 'go', 'rs', 'c', 'h', 'cpp', 'cc', 'hpp', 'cs', 'swift', 'scala',
   'lua', 'pl', 'r', 'sql', 'sh', 'bash', 'zsh', 'fish', 'ps1', 'bat',
   'dockerfile', 'gradle', 'tex',
 ];
+// vCard address books open in the Contacts tab, not the text editor.
+const VCARD_EXTS = ['vcf', 'vcard'];
 // Binary office documents rendered read-only by the office viewer bundle.
 const OFFICE_EXTS = ['docx', 'xlsx', 'xls', 'odt', 'ods'];
 // Code/config files that are not markdown notes (shown with a code preview).
 const CODE_EXTS = TEXT_EXTS.filter(
-  (e) => e !== 'md' && e !== 'markdown' && e !== 'txt',
+  (e) => e !== 'md' && e !== 'markdown' && e !== 'txt' && !VCARD_EXTS.includes(e),
 );
 
 function extOf(name) {
@@ -968,6 +988,7 @@ function fileIcon(ext) {
   if (ext === 'excalidraw') return 'bi-pencil-square';
   if (ext === 'kanban') return 'bi-kanban';
   if (ext === 'chat') return 'bi-chat-dots';
+  if (VCARD_EXTS.includes(ext)) return 'bi-person-vcard';
   if (ext === 'md' || ext === 'markdown') return 'bi-file-earmark-text';
   if (ext === 'txt') return 'bi-file-earmark';
   if (ext === 'docx') return 'bi-file-earmark-word';
@@ -1269,6 +1290,8 @@ async function restoreTabs() {
         await openSpecialTab('calendar', { silent: true });
       } else if (p === SPECIAL_TABS.graph.path) {
         await openSpecialTab('graph', { silent: true });
+      } else if (p === SPECIAL_TABS.contacts.path) {
+        await openSpecialTab('contacts', { silent: true });
       } else {
         await openFile(p, { silent: true });
       }
@@ -1575,6 +1598,10 @@ function snapshotActive() {
 
 async function openFile(path, opts = {}) {
   const silent = !!opts.silent;
+  // Address books are shown (and edited) by the Contacts tab.
+  if (VCARD_EXTS.includes(extOf(path))) {
+    return openSpecialTab('contacts', { refresh: true, path, silent });
+  }
   const existing = TABS.list.find((tb) => tb.path === path);
   if (existing) {
     await activateTab(existing.id);
@@ -1771,6 +1798,7 @@ async function activateTab(id) {
   else if (tab.kind === 'kanban') activateKanbanTab(tab);
   else if (tab.kind === 'chat') activateChatTab(tab);
   else if (tab.kind === 'weblinks') activateWeblinksTab(tab);
+  else if (tab.kind === 'contacts') activateContactsTab(tab);
   else if (tab.kind === 'calendar') activateCalendarTab(tab);
   else if (tab.kind === 'graph') activateGraphTab(tab);
   else activateViewerTab(tab);
@@ -1890,7 +1918,17 @@ const SPECIAL_TABS = {
     icon: 'bi-diagram-3',
     titleKey: 'graph_title',
   },
+  contacts: {
+    path: '__contacts__',
+    icon: 'bi-person-vcard',
+    titleKey: 'contacts_title',
+  },
 };
+
+function activateContactsTab() {
+  $('#contacts-view').hidden = false;
+  window.WOContacts.render();
+}
 
 function activateWeblinksTab() {
   $('#weblinks-view').hidden = false;
@@ -1917,13 +1955,15 @@ async function openSpecialTab(kind, opts = {}) {
     return;
   }
   if (isNew || opts.refresh) {
-    const loadOpts = { silent: opts.silent, force: opts.force };
+    const loadOpts = { silent: opts.silent, force: opts.force, path: opts.path };
     const loader =
       kind === 'weblinks'
         ? loadWeblinksData
         : kind === 'calendar'
           ? loadCalendarView
-          : loadGraphView;
+          : kind === 'contacts'
+            ? (o) => window.WOContacts.load(o)
+            : loadGraphView;
     const ok = await loader(loadOpts);
     if (!ok) return; // load failed; don't create/leave a broken tab
   }
@@ -7010,6 +7050,32 @@ async function pickWeblinksCsvAttachment() {
       weblinksState.filter = e.target.value;
       renderWeblinks();
     }, 120),
+  );
+})();
+
+/* ---------- contacts (vCard) ---------- */
+
+// UI and model live in contacts.js / vcard.js; app.js only injects services.
+(function setupContacts() {
+  window.WOContacts.init({
+    t,
+    api,
+    encryptContent,
+    decryptContent,
+    flash,
+    uiAlert,
+    uiConfirm,
+    uiPrompt,
+    uiChoice,
+    pickFromList,
+    showLoading,
+    hideLoading,
+    triggerDownload,
+    sanitizeUrl: sanitizeLinkUrl,
+    refreshTree: () => loadTree().catch(() => {}),
+  });
+  $('#contacts-btn').addEventListener('click', () =>
+    openSpecialTab('contacts', { refresh: true }),
   );
 })();
 
