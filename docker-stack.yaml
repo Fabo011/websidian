@@ -92,6 +92,9 @@ services:
       RATE_LIMIT_DASH_MAX: "${RATE_LIMIT_DASH_MAX}"
       UPLOAD_EXCLUDE_PATTERNS: "${UPLOAD_EXCLUDE_PATTERNS}"
       MAX_OPEN_TABS: "${MAX_OPEN_TABS}"
+      # Theme new visitors get before choosing their own:
+      # cat | standard_dark | standard_light
+      DEFAULT_THEME: "${DEFAULT_THEME:-cat}"
       # End-to-end encrypted chat. NOTE: the WebSocket relay keeps its live
       # socket registry in-process, so real-time delivery assumes a single app
       # instance. With replicas > 1 (below) peers on different replicas fall back

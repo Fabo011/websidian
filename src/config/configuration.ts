@@ -13,6 +13,8 @@ export type StorageDriver = (typeof DRIVERS)[number];
  * environment (STORAGE_PLUS_GB / PRICE_PLUS).
  */
 export type PlanTier = 'free' | 'plus';
+/** Themes the UI ships. Mirrors WOUiState.THEMES in public/js/wo-ui-state.js. */
+export type AppTheme = 'light' | 'dark' | 'cat';
 
 const GIB = 1024 * 1024 * 1024;
 
@@ -190,6 +192,11 @@ export interface AppConfig {
    */
   chatEnabled: boolean;
   /**
+   * Theme applied before a visitor has chosen one (DEFAULT_THEME). Their own
+   * choice, once made, always wins and is stored per browser + vault.
+   */
+  defaultTheme: AppTheme;
+  /**
    * How long an undelivered (recipient offline) encrypted chat envelope is kept
    * in the transient server queue before it is purged. The server only ever
    * holds ciphertext it cannot read; this bounds how long that queue can grow.
@@ -309,6 +316,27 @@ function parseDatabaseType(value: string | undefined): DatabaseType {
     return 'postgres';
   }
   return 'sqlite';
+}
+
+/**
+ * Themes an operator may pre-select with DEFAULT_THEME. The env names are
+ * spelled out for self-hosters (`standard_dark`) while the app works in the
+ * short `data-theme` values (`dark`), so the mapping lives here.
+ */
+const DEFAULT_THEMES: Record<string, AppTheme> = {
+  standard_dark: 'dark',
+  standard_light: 'light',
+  cat: 'cat',
+};
+
+/**
+ * The theme new visitors get before they pick one themselves. Defaults to the
+ * maine coon `cat` theme; an unknown value falls back to it rather than
+ * leaving the page with no palette.
+ */
+function parseDefaultTheme(value: string | undefined): AppTheme {
+  const v = (value ?? '').trim().toLowerCase();
+  return DEFAULT_THEMES[v] ?? 'cat';
 }
 
 function parseStorageDriver(value: string | undefined): StorageDriver {
@@ -537,6 +565,7 @@ export default (): { app: AppConfig } => {
       // ciphertext it cannot read. Undelivered envelopes for offline recipients
       // are purged after CHAT_PENDING_TTL_DAYS (floor of 1).
       chatEnabled: parseBool(process.env.CHAT_ENABLED, true),
+      defaultTheme: parseDefaultTheme(process.env.DEFAULT_THEME),
       chatPendingTtlDays: Math.max(
         1,
         parseNumber(process.env.CHAT_PENDING_TTL_DAYS, 30),

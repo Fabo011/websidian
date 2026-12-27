@@ -46,6 +46,7 @@ describe('configuration', () => {
       'ENCRYPTION_ENABLED',
       'ENCRYPTION_KEY',
       'STORAGE_DRIVER',
+      'DEFAULT_THEME',
       'USER_STORAGE_ENABLED',
       'S3_ENDPOINT',
       'S3_REGION',
@@ -301,6 +302,35 @@ describe('configuration', () => {
         database: 'vault',
         ssl: true,
       });
+    });
+  });
+
+  describe('default theme', () => {
+    it('defaults to the cat theme when DEFAULT_THEME is unset', () => {
+      expect(configuration().app.defaultTheme).toBe('cat');
+    });
+
+    it('maps the operator-facing names onto the UI theme names', () => {
+      process.env.DEFAULT_THEME = 'standard_dark';
+      expect(configuration().app.defaultTheme).toBe('dark');
+      process.env.DEFAULT_THEME = 'standard_light';
+      expect(configuration().app.defaultTheme).toBe('light');
+      process.env.DEFAULT_THEME = 'cat';
+      expect(configuration().app.defaultTheme).toBe('cat');
+    });
+
+    it('is case- and whitespace-insensitive', () => {
+      process.env.DEFAULT_THEME = '  STANDARD_Light  ';
+      expect(configuration().app.defaultTheme).toBe('light');
+    });
+
+    it('falls back to cat on an unknown or empty value', () => {
+      // Never return something that is not a real theme: it would be written
+      // onto <html data-theme> and leave the page with no palette at all.
+      process.env.DEFAULT_THEME = 'solarized';
+      expect(configuration().app.defaultTheme).toBe('cat');
+      process.env.DEFAULT_THEME = '';
+      expect(configuration().app.defaultTheme).toBe('cat');
     });
   });
 

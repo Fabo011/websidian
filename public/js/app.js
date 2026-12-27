@@ -3748,7 +3748,7 @@ async function syncSettingsFromVault() {
     return;
   }
   const p = (cfg && cfg.prefs) || {};
-  if (p.theme === 'light' || p.theme === 'dark') applyTheme(p.theme);
+  if (WOUiState.isTheme(p.theme)) applyTheme(p.theme);
   if (Number.isFinite(p.fontSize)) applyFontSize(p.fontSize);
   if (p.contrast === 'high' || p.contrast === 'normal') applyContrast(p.contrast);
   if (
@@ -4834,6 +4834,7 @@ document.addEventListener('keydown', (e) => {
 
 /* Theme is chosen in Account settings (the old topbar toggle moved there). */
 function applyTheme(next) {
+  next = WOUiState.normalizeTheme(next);
   document.documentElement.setAttribute('data-theme', next);
   try {
     localStorage.setItem('wo-theme', next);

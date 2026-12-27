@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"
+     fill="none" stroke="#000" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round">
+  <title>Cat search</title>
+  <!-- A magnifying glass held in front of a cat's eye: tufted ears on top of
+       the lens, and the almond eye with its slit pupil seen through the glass.
+       Used as a CSS mask, so only the alpha channel matters — style.css paints
+       it in currentColor. -->
+  <path d="M3.2 3.1 2.9.6 5.2 1.9Z"/>
+  <path d="M9.6 3.1 9.9.6 7.6 1.9Z"/>
+  <circle cx="6.4" cy="6.4" r="4.5"/>
+  <path d="M9.8 9.8 14.5 14.5" stroke-width="1.7"/>
+  <path d="M3.9 6.4q2.5-2.7 5 0-2.5 2.7-5 0Z" stroke-width=".9"/>
+  <ellipse cx="6.4" cy="6.4" rx=".48" ry="1.15" fill="#000" stroke="none"/>
+</svg>

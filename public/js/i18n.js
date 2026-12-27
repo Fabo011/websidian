@@ -290,6 +290,7 @@
       theme: 'Theme',
       theme_light: 'Light',
       theme_dark: 'Dark',
+      theme_cat: 'Cat',
       font_size: 'Font size',
       font_small: 'Small',
       font_default: 'Default',
@@ -994,6 +995,8 @@
       pricing_per_year: ' / year',
       pricing_more: 'Need more storage?',
       pricing_contact_us: 'Contact us.',
+      cat_hero_line:
+        'Zero-knowledge encryption, guarded by a cat. She could not read your notes if she wanted to — and she absolutely wanted to.',
       hero_title: 'Your knowledge vault, in the browser.',
       hero_lead:
         'websidian is an open-source, privacy-first knowledge vault you reach from any browser. Take notes, organize nested folders, sketch with Excalidraw and read PDFs — all online, with nothing to install. Everything is end-to-end encrypted in your browser, so only you can read your vault — not even the server can.',
@@ -1516,6 +1519,7 @@
       theme: 'Design',
       theme_light: 'Hell',
       theme_dark: 'Dunkel',
+      theme_cat: 'Katze',
       font_size: 'Schriftgröße',
       font_small: 'Klein',
       font_default: 'Standard',
@@ -2228,6 +2232,8 @@
       pricing_per_year: ' / Jahr',
       pricing_more: 'Mehr Speicher nötig?',
       pricing_contact_us: 'Kontaktiere uns.',
+      cat_hero_line:
+        'Zero-Knowledge-Verschlüsselung, bewacht von einer Katze. Sie könnte deine Notizen nicht lesen, selbst wenn sie wollte — und wollen wollte sie sehr.',
       hero_title: 'Dein Wissens-Tresor – im Browser.',
       hero_lead:
         'websidian ist ein quelloffener, datenschutzorientierter Wissens-Tresor, den du aus jedem Browser erreichst. Notizen schreiben, verschachtelte Ordner organisieren, mit Excalidraw skizzieren und PDFs lesen – alles online, ohne Installation. Alles wird Ende-zu-Ende in deinem Browser verschlüsselt, sodass nur du deinen Tresor lesen kannst – nicht einmal der Server.',

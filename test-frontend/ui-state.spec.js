@@ -7,12 +7,42 @@
  *   - only one blocking dialog is visible (storage setup vs. re-login)
  *   - sync encryption can be switched off, defaulting to on, and which files
  *     a whole-vault conversion touches
+ *   - which theme names are valid (light / dark / cat)
  *
  * The decisions live in wo-ui-state.js so they are exercised here without a DOM;
  * app.js only reads geometry, moves nodes and toggles `hidden` from them.
  */
 
 const WOUiState = require('../public/js/wo-ui-state');
+
+describe('themes', () => {
+  it('ships light, dark and the cat theme', () => {
+    expect(WOUiState.THEMES).toEqual(['light', 'dark', 'cat']);
+  });
+
+  it('accepts every shipped theme', () => {
+    for (const theme of WOUiState.THEMES) {
+      expect(WOUiState.isTheme(theme)).toBe(true);
+      expect(WOUiState.normalizeTheme(theme)).toBe(theme);
+    }
+  });
+
+  it('rejects anything else', () => {
+    // An unknown value must never reach <html data-theme>: the page would then
+    // match no palette at all.
+    expect(WOUiState.isTheme('solarized')).toBe(false);
+    expect(WOUiState.isTheme(undefined)).toBe(false);
+    expect(WOUiState.isTheme(null)).toBe(false);
+    expect(WOUiState.normalizeTheme('solarized')).toBe('dark');
+    expect(WOUiState.normalizeTheme(undefined)).toBe('dark');
+  });
+
+  it('honours a valid fallback and ignores an invalid one', () => {
+    expect(WOUiState.normalizeTheme('nope', 'light')).toBe('light');
+    expect(WOUiState.normalizeTheme('nope', 'cat')).toBe('cat');
+    expect(WOUiState.normalizeTheme('nope', 'nonsense')).toBe('dark');
+  });
+});
 
 describe('scrollFraction / scrollTopForFraction', () => {
   it('reports the fraction of the scrollable range', () => {

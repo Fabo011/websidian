@@ -249,7 +249,39 @@
     return wantEncrypted ? 'encrypt' : 'decrypt';
   }
 
+  /* ---------------------------------------------------------------------
+   * Themes
+   *
+   * Three choices live side by side: light, dark, and the maine coon "cat"
+   * theme. The set is validated in one place because a theme name reaches the
+   * app from three directions — this device's localStorage, the vault settings
+   * synced from another device, and the button that was clicked — and an
+   * unknown value must never be written onto <html data-theme>, which would
+   * leave the page with no palette at all.
+   * ------------------------------------------------------------------------ */
+
+  const THEMES = ['light', 'dark', 'cat'];
+
+  /**
+   * Coerce any stored/received value to a usable theme name.
+   * @param {unknown} theme
+   * @param {string} [fallback='dark']
+   * @returns {string} one of THEMES
+   */
+  function normalizeTheme(theme, fallback) {
+    if (THEMES.indexOf(theme) >= 0) return theme;
+    return THEMES.indexOf(fallback) >= 0 ? fallback : 'dark';
+  }
+
+  /** Whether a value names a theme this build ships. */
+  function isTheme(theme) {
+    return THEMES.indexOf(theme) >= 0;
+  }
+
   return {
+    THEMES,
+    normalizeTheme,
+    isTheme,
     scrollFraction,
     scrollTopForFraction,
     epubRelocation,

@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 -3 154 176" width="154" height="176"
+     role="img" aria-label="A maine coon keeping an eye on your vault">
+  <title>The vault cat</title>
+  <!--
+    The landing page mascot. Everything that moves is driven by CSS *inside*
+    this file, so the whole thing animates while still being loaded as a plain
+    <img> — no inline markup in landing.ejs, and the browser caches it like any
+    other image. The last block honours prefers-reduced-motion by freezing all
+    of it, which the host page cannot do for us from outside an <img>.
+  -->
+  <defs>
+    <linearGradient id="h-coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b4e37"/>
+      <stop offset="1" stop-color="#32241a"/>
+    </linearGradient>
+    <linearGradient id="h-ruff" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#553d2b"/>
+      <stop offset="1" stop-color="#241a12"/>
+    </linearGradient>
+    <radialGradient id="h-eye" cx="42%" cy="38%" r="68%">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </radialGradient>
+    <clipPath id="h-eye-l"><path d="M60 103q16-17 32 0-16 15-32 0Z"/></clipPath>
+    <clipPath id="h-eye-r"><path d="M108 103q16-17 32 0-16 15-32 0Z"/></clipPath>
+  </defs>
+
+  <style>
+    /* A slow breath, so the cat never looks like a dead sticker. */
+    .breathe { animation: breathe 5.2s ease-in-out infinite; transform-origin: 100px 120px; }
+    @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018); } }
+
+    /* Blink: the lids drop for a few frames, twice, then a long pause. */
+    .lid { animation: blink 7s ease-in-out infinite; transform-origin: center top; }
+    @keyframes blink {
+      0%, 86% { transform: translateY(-22px); }
+      89%, 90.5% { transform: translateY(0); }
+      93% { transform: translateY(-22px); }
+      95.5%, 96.8% { transform: translateY(0); }
+      99%, 100% { transform: translateY(-22px); }
+    }
+
+    /* Ear flick — each ear on its own offset so it never looks mechanical. */
+    .ear-l { animation: flick-l 6.4s ease-in-out infinite; transform-origin: 70px 92px; }
+    .ear-r { animation: flick-r 8.1s ease-in-out infinite; transform-origin: 130px 92px; }
+    @keyframes flick-l {
+      0%, 72%, 100% { transform: rotate(0deg); }
+      76% { transform: rotate(-7deg); }
+      80% { transform: rotate(1deg); }
+      84% { transform: rotate(0deg); }
+    }
+    @keyframes flick-r {
+      0%, 55%, 100% { transform: rotate(0deg); }
+      59% { transform: rotate(8deg); }
+      63% { transform: rotate(-1deg); }
+      67% { transform: rotate(0deg); }
+    }
+
+    /* The pupils drift, as if reading something just off to the side. */
+    .pupil { animation: glance 9s ease-in-out infinite; }
+    @keyframes glance {
+      0%, 30% { transform: translateX(0); }
+      38%, 52% { transform: translateX(3.2px); }
+      60%, 74% { transform: translateX(-3px); }
+      82%, 100% { transform: translateX(0); }
+    }
+
+    /* Whiskers twitch very slightly, out of phase with everything else. */
+    .whiskers { animation: twitch 4.3s ease-in-out infinite; transform-origin: 100px 132px; }
+    @keyframes twitch {
+      0%, 100% { transform: rotate(0deg); }
+      45% { transform: rotate(0.9deg); }
+      70% { transform: rotate(-0.7deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .breathe, .lid, .ear-l, .ear-r, .pupil, .whiskers { animation: none; }
+      .lid { transform: translateY(-22px); }
+    }
+  </style>
+
+  <g class="breathe">
+    <!-- lynx tips -->
+    <g class="ear-l">
+      <g fill="none" stroke="#8a6a4c" stroke-width="3.2" stroke-linecap="round">
+        <path d="M45 28 37 6"/>
+        <path d="M55 24 53 4"/>
+      </g>
+      <path d="M40 104 31 24q1-6 7-3L96 56Z" fill="url(#h-coat)"/>
+      <path d="M50 86 44 38 84 61Z" fill="#9c6b58" opacity="0.5"/>
+    </g>
+    <g class="ear-r">
+      <g fill="none" stroke="#8a6a4c" stroke-width="3.2" stroke-linecap="round">
+        <path d="M155 28 163 6"/>
+        <path d="M145 24 147 4"/>
+      </g>
+      <path d="M160 104 169 24q-1-6-7-3L104 56Z" fill="url(#h-coat)"/>
+      <path d="M150 86 156 38 116 61Z" fill="#9c6b58" opacity="0.5"/>
+    </g>
+
+    <!-- ruff -->
+    <path fill="url(#h-ruff)" d="M100 54c38 0 60 24 60 56 0 10-2 18-6 25l10 14-18-6-6 12-9-11-10 12-7-12-14 11-14-11-7 12-10-12-9 11-6-12-18 6 10-14c-4-7-6-15-6-25 0-32 22-56 60-56Z"/>
+
+    <!-- face -->
+    <path fill="url(#h-coat)" d="M100 48c34 0 55 23 55 54 0 33-24 54-55 54S45 135 45 102c0-31 21-54 55-54Z"/>
+
+    <!-- tabby 'M' -->
+    <g fill="none" stroke="#1d140e" stroke-width="4" stroke-linecap="round" opacity="0.55">
+      <path d="M86 66 92 80"/>
+      <path d="M100 62v16"/>
+      <path d="M114 66 108 80"/>
+    </g>
+
+    <!-- eyes -->
+    <g>
+      <path d="M60 103q16-17 32 0-16 15-32 0Z" fill="url(#h-eye)"/>
+      <path d="M108 103q16-17 32 0-16 15-32 0Z" fill="url(#h-eye)"/>
+      <g class="pupil">
+        <ellipse cx="76" cy="103" rx="4.2" ry="9" fill="#17100a"/>
+        <ellipse cx="124" cy="103" rx="4.2" ry="9" fill="#17100a"/>
+      </g>
+      <circle cx="73.5" cy="98.5" r="2.1" fill="#fffaf0" opacity="0.95"/>
+      <circle cx="121.5" cy="98.5" r="2.1" fill="#fffaf0" opacity="0.95"/>
+      <!-- eyelids: parked above the eye and clipped to it, so they only show
+           while a blink is running -->
+      <g clip-path="url(#h-eye-l)"><rect class="lid" x="58" y="92" width="36" height="22" fill="#5c422f"/></g>
+      <g clip-path="url(#h-eye-r)"><rect class="lid" x="106" y="92" width="36" height="22" fill="#5c422f"/></g>
+    </g>
+
+    <!-- muzzle -->
+    <ellipse cx="88" cy="131" rx="14" ry="11" fill="#7d5c42" opacity="0.65"/>
+    <ellipse cx="112" cy="131" rx="14" ry="11" fill="#7d5c42" opacity="0.65"/>
+    <path d="M94 121h12l-6 8Z" fill="#e8a08a"/>
+    <path d="M100 129v6" stroke="#1d140e" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+    <path d="M100 135q-7 7-12 0M100 135q7 7 12 0" stroke="#1d140e" stroke-width="2.6"
+          stroke-linecap="round" fill="none"/>
+
+    <g class="whiskers" fill="none" stroke="#f6e8d8" stroke-width="2.2" stroke-linecap="round" opacity="0.75">
+      <path d="M70 125q-26-6-42-14"/>
+      <path d="M70 132q-27 0-44 4"/>
+      <path d="M71 139q-25 7-39 15"/>
+      <path d="M130 125q26-6 42-14"/>
+      <path d="M130 132q27 0 44 4"/>
+      <path d="M129 139q25 7 39 15"/>
+    </g>
+  </g>
+</svg>

@@ -22,6 +22,12 @@
 
   <main class="landing-main">
     <section class="hero">
+      <!-- The mascot and her line are rendered on every theme but only shown
+           in the cat theme (see style.css); the theme is a client-side
+           attribute, so EJS cannot branch on it here. -->
+      <img class="hero-cat" src="/public/images/cat-hero.svg?v=<%= v %>" alt=""
+           width="154" height="176" aria-hidden="true" />
+      <p class="hero-cat-line" data-i18n="cat_hero_line">Zero-knowledge encryption, guarded by a cat. She could not read your notes if she wanted to &mdash; and she absolutely wanted to.</p>
       <h1 data-i18n="hero_title">Your knowledge vault, in the browser.</h1>
       <p class="hero-lead" data-i18n="hero_lead">
         websidian is an open-source, privacy-first knowledge vault you reach from any
