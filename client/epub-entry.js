@@ -9,7 +9,7 @@
  * Files are fetched from /api/attachment (opaque ciphertext), decrypted in the
  * browser and rendered entirely on the client (epub.js); nothing is uploaded.
  */
-import ePub from 'epubjs';
+import ePub, { EpubCFI } from 'epubjs';
 import { epubRelocation } from '../public/js/wo-ui-state';
 
 /**
@@ -132,11 +132,43 @@ export function mount(container, arrayBuffer, opts = {}) {
     restore = { cfi: restore.cfi, pending: false };
   };
 
+  /**
+   * Whether the reader currently has real dimensions.
+   *
+   * This is the crux of the "always reopens at the start of the chapter" bug.
+   * A tab pane that is not the active one is hidden, so the reader is 0x0.
+   * epub.js cannot paginate at that size, so anything it reports about the
+   * current position collapses to the *start of the section* — and it reports
+   * exactly that through `relocated` (its own post-resize re-display is one
+   * trigger). Accepting such a report overwrote the real page and, worse,
+   * persisted it to the vault, so the wrong page came back on every later
+   * device and reload. A report from a zero-size reader carries no information:
+   * drop it.
+   */
+  const isLaidOut = () => area.clientWidth > 0 && area.clientHeight > 0;
+
+  // Comparing CFIs as strings is unreliable — epub.js can report the same spot
+  // with different but equivalent spellings (ranges, assertions). Its own
+  // comparator understands the format.
+  const cfiCompare = new EpubCFI();
+  const sameSpot = (a, b) => {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    try {
+      return cfiCompare.compare(a, b) === 0;
+    } catch (e) {
+      return false;
+    }
+  };
+
   // epub.js fires `relocated` on every page turn with the current CFI. Once the
   // restore has settled every navigation updates the position and saves it.
   rendition.on('relocated', (location) => {
     if (!location || !location.start) return;
-    const next = epubRelocation(restore, location.start.cfi);
+    const next = epubRelocation(restore, location.start.cfi, {
+      laidOut: isLaidOut(),
+      matches: sameSpot,
+    });
     restore = { cfi: next.cfi, pending: next.pending };
     if (next.save) saveLocation(next.cfi);
   });
@@ -173,17 +205,31 @@ export function mount(container, arrayBuffer, opts = {}) {
      * stuck on page one.
      */
     resize() {
+      const cfi = restore.cfi;
       try {
-        rendition.resize();
+        // Hand epub.js the position we want, so the re-display it performs
+        // after a size change targets that instead of its own internal
+        // location (which is the section start whenever it last laid out at
+        // zero size). A no-op when the stage size has not actually changed.
+        rendition.resize(undefined, undefined, cfi || undefined);
       } catch (e) {
         /* ignore */
       }
-      if (restore.cfi) {
-        try {
-          rendition.display(restore.cfi);
-        } catch (e) {
-          /* ignore */
-        }
+      if (!cfi) return;
+      // Guard the re-anchor the same way the first restore is guarded.
+      restore = { cfi, pending: true };
+      try {
+        // `clear()` first, deliberately. When the wanted section is still
+        // mounted, epub.js takes a shortcut: it scrolls to the *section start*
+        // and then offsets to the CFI using that existing view — but a view
+        // laid out while the pane was hidden has collapsed columns, so the
+        // offset comes out as 0 and the reader sits on the chapter's first
+        // page. Clearing forces the full path, which re-renders the section at
+        // the real size and only then resolves the CFI's offset.
+        rendition.clear();
+        rendition.display(cfi);
+      } catch (e) {
+        /* ignore */
       }
     },
     destroy() {

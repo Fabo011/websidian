@@ -90,15 +90,27 @@
    * @param {{cfi: ?string, pending: boolean}} state current target, and whether
    *        a restore is still in flight
    * @param {?string} cfi the CFI epub.js just reported
+   * @param {{laidOut?: boolean, matches?: (a: string, b: string) => boolean}}
+   *        [opts] `laidOut` false means the reader currently has no dimensions;
+   *        `matches` compares two CFIs (epub.js's own comparator understands
+   *        equivalent spellings, where `===` does not)
    * @returns {{cfi: ?string, pending: boolean, save: boolean}} next state, and
    *          whether this position should be persisted
    */
-  function epubRelocation(state, cfi) {
+  function epubRelocation(state, cfi, opts) {
     const cur = state || { cfi: null, pending: false };
-    if (!cfi) return { cfi: cur.cfi, pending: cur.pending, save: false };
+    const o = opts || {};
+    const unchanged = { cfi: cur.cfi, pending: cur.pending, save: false };
+    if (!cfi) return unchanged;
+    // A reader with no width cannot paginate, so it reports the start of the
+    // section rather than the page the reader is actually on. Taking that at
+    // face value is what reopened a book at the top of the last chapter — and
+    // it was persisted, so the wrong page followed the user to every device.
+    if (o.laidOut === false) return unchanged;
     if (cur.pending) {
-      // Only an exact match proves the restore actually reached the saved page.
-      return { cfi: cur.cfi, pending: cfi !== cur.cfi, save: false };
+      // The restore is done once the reader reports the page we asked for.
+      const same = o.matches ? o.matches(cfi, cur.cfi) : cfi === cur.cfi;
+      return { cfi: cur.cfi, pending: !same, save: false };
     }
     return { cfi, pending: false, save: true };
   }

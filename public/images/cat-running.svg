@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 44" width="64" height="44"
+     role="img" aria-label="Loading">
+  <title>Running cat</title>
+  <!--
+    The cat theme's loading indicator: a cat running flat out, on the spot.
+    Like cat-hero.svg the animation is CSS *inside* the file, so it keeps
+    running when the file is used as a plain background-image or <img> — the
+    spinner it replaces is a bare <div>, which cannot host markup of its own.
+    Drawn in a single warm tone so it reads at 16px (the search spinner) just
+    as well as at 34px (the overlay).
+  -->
+  <style>
+    /* A four-beat gait: the diagonal pairs swing opposite each other. */
+    .leg { animation: swing 0.42s ease-in-out infinite; }
+    .leg-b { animation-delay: -0.21s; }
+    @keyframes swing {
+      0%, 100% { transform: rotate(26deg); }
+      50% { transform: rotate(-26deg); }
+    }
+    .fl { transform-origin: 40px 27px; }
+    .fr { transform-origin: 44px 27px; }
+    .bl { transform-origin: 20px 27px; }
+    .br { transform-origin: 24px 27px; }
+
+    /* The body rises and falls once per stride. */
+    .body { animation: bob 0.42s ease-in-out infinite; transform-origin: 32px 22px; }
+    @keyframes bob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-1.6px); }
+    }
+
+    /* Tail streaming behind, on a slower beat so the two never lock up. */
+    .tail { animation: wag 0.62s ease-in-out infinite; transform-origin: 15px 19px; }
+    @keyframes wag {
+      0%, 100% { transform: rotate(-11deg); }
+      50% { transform: rotate(13deg); }
+    }
+
+    /* Whiskers/ear flutter from the speed. */
+    .ear { animation: flutter 0.42s ease-in-out infinite; transform-origin: 47px 10px; }
+    @keyframes flutter {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-6deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .leg, .body, .tail, .ear { animation: none; }
+    }
+  </style>
+
+  <g fill="none" stroke="#f59e0b" stroke-width="4.4" stroke-linecap="round">
+    <!-- back legs -->
+    <path class="leg leg-b bl" d="M20 27 18 37"/>
+    <path class="leg br" d="M24 27 26 37"/>
+    <!-- front legs -->
+    <path class="leg fl" d="M40 27 38 37"/>
+    <path class="leg leg-b fr" d="M44 27 46 37"/>
+  </g>
+
+  <g class="body">
+    <!-- tail -->
+    <path class="tail" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"
+          d="M15 19q-10-2-12-10"/>
+    <!-- torso -->
+    <rect x="14" y="13" width="34" height="16" rx="8" fill="#f59e0b"/>
+    <!-- head + ears -->
+    <g class="ear">
+      <circle cx="48" cy="13" r="8.5" fill="#f59e0b"/>
+      <path d="M42.5 6.5 41.5 1 46.5 3.5Z" fill="#f59e0b"/>
+      <path d="M52.5 6 54.5 1 49.5 2.8Z" fill="#f59e0b"/>
+    </g>
+    <!-- eye: a closed, determined line -->
+    <path d="M49.5 12h4" stroke="#241509" stroke-width="2" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

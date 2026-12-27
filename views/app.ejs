@@ -28,8 +28,13 @@
       </div>
       <div class="sidebar-tools" id="sidebar-tools">
         <div class="tool-group" data-group="create">
-          <span class="tool-group-title" data-i18n="group_create">Create</span>
-          <div class="tool-group-btns">
+          <button type="button" class="tool-group-title" data-group-toggle="create"
+                  aria-expanded="true" aria-controls="tool-group-create">
+            <i class="bi bi-chevron-down tool-group-caret" aria-hidden="true"></i>
+            <span data-i18n="group_create">Create</span>
+            <span class="tool-group-count" aria-hidden="true"></span>
+          </button>
+          <div class="tool-group-btns" id="tool-group-create">
             <button id="new-note" title="Create a new markdown note (optionally from a template)" data-i18n-attr="title:title_new_note"><i class="bi bi-file-earmark-plus"></i> <span data-i18n="tool_note">Note</span></button>
             <button id="new-daily" title="Create or open today's daily note" data-i18n-attr="title:title_new_daily"><i class="bi bi-calendar-day"></i> <span data-i18n="tool_daily">Daily note</span></button>
             <button id="new-file" title="Create a new Excalidraw drawing" data-i18n-attr="title:title_new_file"><i class="bi bi-pencil-square"></i> <span data-i18n="tool_file">Drawing</span></button>
@@ -42,16 +47,26 @@
           </div>
         </div>
         <div class="tool-group" data-group="view">
-          <span class="tool-group-title" data-i18n="group_view">View</span>
-          <div class="tool-group-btns">
+          <button type="button" class="tool-group-title" data-group-toggle="view"
+                  aria-expanded="true" aria-controls="tool-group-view">
+            <i class="bi bi-chevron-down tool-group-caret" aria-hidden="true"></i>
+            <span data-i18n="group_view">View</span>
+            <span class="tool-group-count" aria-hidden="true"></span>
+          </button>
+          <div class="tool-group-btns" id="tool-group-view">
             <button id="graph-btn" title="Open the wikilink graph" data-i18n-attr="title:title_graph"><i class="bi bi-diagram-3"></i> <span data-i18n="tool_graph">Graph</span></button>
             <button id="calendar-btn" title="Open the calendar of files by day" data-i18n-attr="title:title_calendar"><i class="bi bi-calendar3"></i> <span data-i18n="tool_calendar">Calendar</span></button>
             <button id="weblinks-btn" title="Open the web link manager" data-i18n-attr="title:title_weblinks"><i class="bi bi-link-45deg"></i> <span data-i18n="tool_weblinks">Web links</span></button>
           </div>
         </div>
         <div class="tool-group" data-group="manage">
-          <span class="tool-group-title" data-i18n="group_manage">Manage</span>
-          <div class="tool-group-btns">
+          <button type="button" class="tool-group-title" data-group-toggle="manage"
+                  aria-expanded="true" aria-controls="tool-group-manage">
+            <i class="bi bi-chevron-down tool-group-caret" aria-hidden="true"></i>
+            <span data-i18n="group_manage">Manage</span>
+            <span class="tool-group-count" aria-hidden="true"></span>
+          </button>
+          <div class="tool-group-btns" id="tool-group-manage">
             <button id="upload-btn" title="Upload files from your computer" data-i18n-attr="title:title_upload"><i class="bi bi-file-earmark-arrow-up"></i> <span data-i18n="tool_upload">Upload files</span></button>
             <button id="import-btn" title="Import folders or a whole vault (.zip)" data-i18n-attr="title:title_import"><i class="bi bi-folder-symlink"></i> <span data-i18n="tool_import">Import folder</span></button>
             <button id="export-btn" title="Download the whole vault as a .zip" data-i18n-attr="title:title_export"><i class="bi bi-download"></i> <span data-i18n="tool_export">Export</span></button>

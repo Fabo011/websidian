@@ -18,6 +18,12 @@
   --shadow: rgba(0, 0, 0, 0.4);
   --graph-edge: #6b7180;
   --graph-edge-active: #9286f8;
+  --scrollbar-thumb: #4a4a4a;
+  --scrollbar-thumb-hover: #5e5e5e;
+  /* Tells the engine this surface is dark, so anything it draws natively —
+     scrollbars, <select> popups, date pickers, number spinners — is dark too.
+     Without it Firefox paints a light native scrollbar on these dark panes. */
+  color-scheme: dark;
 }
 :root[data-theme='light'] {
   --bg: #ffffff;
@@ -36,6 +42,9 @@
   --shadow: rgba(0, 0, 0, 0.12);
   --graph-edge: #9aa1ad;
   --graph-edge-active: #6c5ce7;
+  --scrollbar-thumb: #c3c8d0;
+  --scrollbar-thumb-hover: #a6adb8;
+  color-scheme: light;
 }
 
 /* ---------- cat theme (maine coon) ----------------------------------------
@@ -69,12 +78,17 @@
   --shadow: rgba(0, 0, 0, 0.6);
   --graph-edge: #7d6650;
   --graph-edge-active: #f59e0b;
+  --scrollbar-thumb: #4b3828;
+  --scrollbar-thumb-hover: #6b4e37;
+  color-scheme: dark;
   /* The cat itself, used as the empty-state watermark. A real asset rather
      than a data URI: it is detailed enough that inlining it would bloat every
      stylesheet download for the two themes that never show it. */
   --cat-face: url('/public/images/cat-theme-face.svg');
   --cat-ico-user: url('/public/images/cat-icon-user.svg');
   --cat-ico-search: url('/public/images/cat-icon-search.svg');
+  --cat-running: url('/public/images/cat-running.svg');
+  --cat-ico-paw: url('/public/images/cat-icon-paw.svg');
   /* Tiled paw prints, drawn in the accent at very low alpha. */
   --cat-paws: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23f59e0b'%3E%3Cg transform='translate(18 20) rotate(-18)'%3E%3Cellipse cx='16' cy='24' rx='11' ry='9'/%3E%3Cellipse cx='4' cy='10' rx='4' ry='5'/%3E%3Cellipse cx='13' cy='5' rx='4' ry='5'/%3E%3Cellipse cx='22' cy='6' rx='4' ry='5'/%3E%3Cellipse cx='29' cy='13' rx='4' ry='5'/%3E%3C/g%3E%3Cg transform='translate(86 92) rotate(14)'%3E%3Cellipse cx='16' cy='24' rx='11' ry='9'/%3E%3Cellipse cx='4' cy='10' rx='4' ry='5'/%3E%3Cellipse cx='13' cy='5' rx='4' ry='5'/%3E%3Cellipse cx='22' cy='6' rx='4' ry='5'/%3E%3Cellipse cx='29' cy='13' rx='4' ry='5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
@@ -82,6 +96,8 @@
   --text: #fffaf3;
   --text-muted: #dcc7ae;
   --border: #6d5440;
+  --scrollbar-thumb: #8a6a4c;
+  --scrollbar-thumb-hover: #a98a66;
 }
 
 /* Paw prints across the file sidebar. ::before so the tree scrolls over a
@@ -154,6 +170,7 @@
    icon. Painted with a mask in `currentColor` rather than as a background
    image, so the icons keep inheriting hover, active and accent-filled states
    exactly like the font glyphs they replace. */
+:root[data-theme='cat'] .brand .bi-journal-text::before,
 :root[data-theme='cat'] .bi-person-circle::before,
 :root[data-theme='cat'] .bi-search::before {
   content: '';
@@ -175,6 +192,27 @@
   -webkit-mask-image: var(--cat-ico-search);
   mask-image: var(--cat-ico-search);
 }
+/* The wordmark gets a paw print instead of a notebook. Scoped to .brand so the
+   journal icon keeps its meaning everywhere else it is used. */
+:root[data-theme='cat'] .brand .bi-journal-text::before {
+  -webkit-mask-image: var(--cat-ico-paw);
+  mask-image: var(--cat-ico-paw);
+}
+
+/* Waiting is a cat sprinting on the spot instead of a rotating ring. The
+   border-spinner is reset to nothing and the animated SVG takes over; it keeps
+   the same box so no layout shifts between themes. The artwork is already drawn
+   in the accent amber, and it carries its own reduced-motion guard. */
+:root[data-theme='cat'] .spinner,
+:root[data-theme='cat'] .search-spinner {
+  border: none;
+  border-radius: 0;
+  animation: none;
+  background: var(--cat-running) center / contain no-repeat;
+}
+/* 64:44 artwork, sized to match the ring each one replaces. */
+:root[data-theme='cat'] .spinner { width: 50px; height: 34px; }
+:root[data-theme='cat'] .search-spinner { width: 23px; height: 16px; }
 
 /* ---------- landing page: the mascot ----------
    Hidden by default so the light and dark themes keep the plain, businesslike
@@ -254,6 +292,40 @@
   :root[data-theme='cat'] .topbar::after { display: none; }
 }
 
+/* ---------- scrollbars, in every engine ----------------------------------
+   Only the tab strip used to be styled, and only through the WebKit
+   pseudo-elements, so every other scroll area fell back to the browser's own
+   scrollbar — which Firefox draws in its default chrome, light and chunky,
+   against our dark panes. Both mechanisms are now declared side by side:
+   Firefox reads the standard `scrollbar-width` / `scrollbar-color` (inherited
+   from :root, so it reaches every scroll container), Chromium and WebKit read
+   the ::-webkit-scrollbar pseudo-elements. The colours come from the same
+   per-theme tokens, so the two engines land on the same look.
+
+   More specific rules further down still win: the tab strip keeps its slimmer
+   bar, and the places that deliberately hide the scrollbar on touch layouts
+   already pair `scrollbar-width: none` with `::-webkit-scrollbar{display:none}`. */
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  /* The transparent border + padding-box clip is what makes a 10px-wide
+     scrollbar render as a ~6px thumb with breathing room, matching the weight
+     of Firefox's `thin`. */
+  background: var(--scrollbar-thumb);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 6px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-corner { background: transparent; }
+
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
@@ -270,11 +342,15 @@ body {
   --text: #ffffff;
   --text-muted: #c4c8d0;
   --border: #5a5a5a;
+  --scrollbar-thumb: #8a8a8a;
+  --scrollbar-thumb-hover: #a5a5a5;
 }
 :root[data-contrast='high'][data-theme='light'] {
   --text: #000000;
   --text-muted: #444b54;
   --border: #9aa1ad;
+  --scrollbar-thumb: #8d939c;
+  --scrollbar-thumb-hover: #6f757e;
 }
 
 button { font: inherit; cursor: pointer; }
@@ -824,13 +900,50 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
   flex-direction: column;
   gap: 5px;
 }
+/* The group heading is a disclosure button: 14 action buttons stacked open at
+   once made the sidebar the busiest thing on screen, so each group can be
+   folded away and the choice is remembered (per browser, and through the vault
+   so it follows the user to other devices). */
 .tool-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
-  padding: 0 2px;
+  padding: 3px 2px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  text-align: left;
+  cursor: pointer;
+}
+.tool-group-title:hover { background: var(--row-hover); color: var(--text); }
+.tool-group-title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tool-group-caret {
+  font-size: 11px;
+  transition: transform 0.16s ease;
+}
+/* Count of what is hidden, so a folded group still says how much is in it. */
+.tool-group-count {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.tool-group.collapsed .tool-group-caret { transform: rotate(-90deg); }
+.tool-group.collapsed .tool-group-btns { display: none; }
+.tool-group.collapsed .tool-group-count { opacity: 0.75; }
+@media (prefers-reduced-motion: reduce) {
+  .tool-group-caret, .tool-group-count { transition: none; }
 }
 .tool-group-btns {
   display: flex;
@@ -1011,7 +1124,14 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
 }
 .tabbar[hidden] { display: none; }
 .tabbar::-webkit-scrollbar { height: 6px; }
-.tabbar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+/* The app-wide thumb carries a 2px transparent border for breathing room; on a
+   6px bar that would leave a 2px sliver, so this one opts out of it. */
+.tabbar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  background-clip: border-box;
+  border: none;
+  border-radius: 3px;
+}
 .tab-count {
   display: inline-flex;
   align-items: center;
@@ -2009,6 +2129,7 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
     /* A DEFINITE height (not auto) so the grid tracks bound the body and it
        scrolls internally — and so the window keeps a constant size whichever
        section is open (no jump between short/tall panes). */
+    height: min(760px, calc(100vh - 48px));
     height: min(760px, calc(100dvh - 48px));
     border-radius: 14px;
   }
