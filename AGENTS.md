@@ -32,15 +32,26 @@ dependency-specific gotchas (otplib pin, cache-busting, lockfile/Node version).
    an overlay, check the whole z-index stack in `public/css/style.css` and make
    sure **user-facing feedback always sits on top of any overlay that can be
    open at the same time.** Known layers (high → low): `.flash` toast **1100**,
-   `.wo-up-overlay` upload panel **1000**, `.flash` was **200** and rendered
-   *behind* the upload panel — the exact bug class to avoid. `#*-overlay`
-   modals **100–110**, `#storage-setup-overlay` nudge **95**,
-   `.loading-overlay` spinner **90**.
+   `#modal-overlay` confirm/alert/prompt **1050**, `.wo-up-overlay` upload panel
+   **1000** (injected by `client/upload-entry.js`, not style.css),
+   `.wo-picker-overlay` **120**, `#progress-overlay` **115**,
+   `#change-password-overlay` / `#reset-totp-overlay` **110**, `#*-overlay`
+   modals **100**, `#storage-setup-overlay` nudge **95**, `.loading-overlay`
+   spinner **90**. `.flash` was **200** and rendered *behind* the upload panel —
+   the exact bug class to avoid; `#modal-overlay` shared **100** with
+   `#dashboard-overlay` while sitting earlier in the DOM, so every confirmation
+   raised from the settings window was invisible behind it — same class.
+   **A blocking question must outrank every overlay it can be raised from.**
    Equally: **only one blocking dialog may be visible at a time.** The storage
    nudge sat at the same z-index as `#modal-overlay` and later in the DOM, so it
    painted over the re-login prompt and both fought for focus. New blocking
    overlays go through `applyStorageSetupGate()` / `WOUiState.storageSetupVisible`
-   in the same way, not just a z-index tweak. Never introduce an
+   in the same way, not just a z-index tweak.
+   And: **an author `display` defeats the user-agent `[hidden]` rule.** Any
+   selector that sets `display` must restate `[hidden] { display: none }`, or
+   every `el.hidden = true` on it silently does nothing — this shipped three
+   permanently-visible elements (`.settings-callout` warnings, `.btn-ghost` /
+   `.btn-primary` buttons). Both are now covered class-wide in `style.css`. Never introduce an
    error/success/toast/alert whose z-index is below an overlay it can coexist
    with, and prefer surfacing an error where the user is looking (e.g. inline in
    the open panel) over a toast that a higher overlay could cover.

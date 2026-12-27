@@ -5166,36 +5166,274 @@ async function loadSyncEncryptionSetting() {
   renderSyncEncryptionSetting();
 }
 
-/** Keep the toggle + its "encryption is off" warning in sync with the pref. */
+/**
+ * Keep the toggle, its "encryption is off" warning and the resume button in
+ * sync with the stored preference.
+ *
+ * The resume button is deliberately *not* always on screen: with nothing to
+ * resume it only raises the question of why files would need converting at all.
+ * It appears exactly when a conversion is unfinished — cancelled, partially
+ * failed, or cut short by a closed tab — which is the only time pressing it
+ * does anything.
+ */
 function renderSyncEncryptionSetting() {
   const toggle = document.getElementById('sync-encryption-toggle');
   const warn = document.getElementById('sync-encryption-warning');
+  const resume = document.getElementById('sync-encryption-resume');
+  const resumeNote = document.getElementById('sync-encryption-resume-note');
   const on = syncEncryptionOn();
+  const unfinished = conversionUnfinished();
   if (toggle) toggle.checked = on;
   if (warn) warn.hidden = on;
+  if (resume) resume.hidden = !unfinished;
+  if (resumeNote) resumeNote.hidden = !unfinished;
+}
+
+/** Whether a vault conversion was started but never ran to completion. */
+function conversionUnfinished() {
+  return getPref('encryptSyncIncomplete') === true;
+}
+
+/* ---------- converting the whole vault between encrypted and plaintext ---------- */
+
+/*
+ * The encryption switch is a property of the WHOLE vault, not just of the next
+ * write: turning it off rewrites every file already in storage as plaintext,
+ * turning it on re-encrypts every plaintext file. Only the browser can do this
+ * — the server holds opaque bytes and has no key — so each file is fetched,
+ * converted here, and written straight back to its own path.
+ *
+ * Properties that make this safe to interrupt:
+ *   - Reads already tolerate both forms, so a half-converted vault still works
+ *     exactly as before; nothing is unreadable in between.
+ *   - Each file's current form is detectable (WOCrypto.hasMagic), so files
+ *     already in the target form are skipped. Cancelling and running the
+ *     conversion again simply finishes the remainder — it never double-encrypts
+ *     and never re-does completed work.
+ *   - The preference is written first, so whatever the conversion does or does
+ *     not reach, new writes already follow the mode the user chose.
+ *
+ * Chat logs/images and the vault's own settings file are never converted — see
+ * WOUiState.isConvertiblePath for why.
+ */
+
+// Above this size a file is written back through the streaming multipart
+// endpoint instead of a base64 JSON body, which the server's JSON body limit
+// (MAX_UPLOAD_SIZE_MB, 25 MB by default) would otherwise reject once base64
+// inflates it by a third.
+const CONVERT_INLINE_MAX_BYTES = 4 * 1024 * 1024;
+// Converting means holding the whole file plus its converted copy in memory.
+// Past this size that is a tab-killer, so such files are reported as skipped
+// rather than attempted.
+const CONVERT_MAX_BYTES = 256 * 1024 * 1024;
+// Conversions in flight at once. Each is a download plus an upload, so keep it
+// well below the search indexer's pool to leave the storage connection healthy.
+const CONVERT_CONCURRENCY = 3;
+
+let convertCancelled = false;
+
+/** Write converted bytes back to the file's own path, overwriting in place. */
+async function writeConvertedFile(path, bytes) {
+  if (bytes.length <= CONVERT_INLINE_MAX_BYTES) {
+    // No baseVersion: this is a deliberate rewrite of whatever is stored.
+    await api('PUT', '/api/file', {
+      path,
+      content: window.WOCrypto.bytesToB64(bytes),
+    });
+    return;
+  }
+  const fd = new FormData();
+  fd.append('folder', dirname(path));
+  fd.append(
+    'file',
+    new Blob([bytes], { type: 'application/octet-stream' }),
+    basename(path),
+  );
+  await api('POST', '/api/upload', fd, true);
+}
+
+/**
+ * Convert every eligible vault file to `encrypt`'s form.
+ * @param {boolean} encrypt target mode
+ * @returns {Promise<{converted: number, skipped: number, failed: number,
+ *                    tooLarge: number, cancelled: boolean}>}
+ */
+async function convertVaultEncryption(encrypt) {
+  const key = await ensureVaultKey();
+  convertCancelled = false;
+  const stats = { converted: 0, skipped: 0, failed: 0, tooLarge: 0, cancelled: false };
+
+  showProgress(
+    encrypt ? t('sync_enc_converting_on') : t('sync_enc_converting_off'),
+    {
+      onCancel: () => {
+        // Stops before the next file; the files already converted stay
+        // converted, and re-running finishes the rest.
+        convertCancelled = true;
+        const btn = document.querySelector('#progress-overlay .progress-cancel');
+        if (btn) btn.disabled = true;
+      },
+    },
+  );
+  updateProgress(0, 0, t('sync_enc_convert_listing'));
+  let files;
+  try {
+    files = await api('GET', '/api/files?hidden=1');
+  } catch (err) {
+    hideProgress();
+    throw err;
+  }
+  const targets = (files || [])
+    .map((f) => f.path)
+    .filter((path) =>
+      WOUiState.isConvertiblePath(path, {
+        settingsPath: NOTES_SETTINGS_PATH,
+        chatDir: 'chats',
+      }),
+    );
+
+  let done = 0;
+  const tick = (path) => {
+    done++;
+    updateProgress(done, targets.length, t('progress_files', {
+      done,
+      total: targets.length,
+    }) + (path ? ' — ' + basename(path) : ''));
+  };
+
+  await mapPool(targets, CONVERT_CONCURRENCY, async (path) => {
+    if (convertCancelled) return;
+    try {
+      const res = await fetch(attachmentUrl(path), { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('fetch failed: ' + res.status);
+      const stored = new Uint8Array(await res.arrayBuffer());
+      if (stored.length > CONVERT_MAX_BYTES) {
+        stats.tooLarge++;
+        tick(path);
+        return;
+      }
+      const action = WOUiState.conversionAction(
+        window.WOCrypto.hasMagic(stored),
+        encrypt,
+      );
+      if (action === 'skip') {
+        stats.skipped++;
+        tick(path);
+        return;
+      }
+      const out =
+        action === 'encrypt'
+          ? await window.WOCrypto.encryptBytes(key, stored)
+          : await window.WOCrypto.decryptBytesMaybe(key, stored);
+      if (convertCancelled) return;
+      await writeConvertedFile(path, out);
+      stats.converted++;
+    } catch (err) {
+      console.error('encryption conversion failed for', path, err);
+      stats.failed++;
+    }
+    tick(path);
+  });
+
+  stats.cancelled = convertCancelled;
+  hideProgress();
+  // Every converted file got a new version token, so any open tab's token is
+  // stale: drop them so the next save force-writes instead of hitting a 409.
+  for (const tb of TABS.list) tb.version = undefined;
+  if (state.current) state.current.version = undefined;
+  // Stored bytes changed shape; the cached content index is keyed by version.
+  invalidateSearchIndex();
+  return stats;
+}
+
+/** Human summary of a finished conversion. */
+function conversionSummary(stats) {
+  if (stats.cancelled) {
+    return t('sync_enc_convert_cancelled', { n: stats.converted });
+  }
+  if (stats.failed || stats.tooLarge) {
+    return t('sync_enc_convert_partial', {
+      n: stats.converted,
+      failed: stats.failed + stats.tooLarge,
+    });
+  }
+  return t('sync_enc_convert_done', { n: stats.converted });
+}
+
+/**
+ * Run a conversion and report the outcome. Shared by the toggle and the
+ * "convert existing files" button that finishes an interrupted run.
+ */
+async function runVaultConversion(encrypt) {
+  // Flag the conversion as unfinished *before* it starts and flush it straight
+  // away: a tab closed mid-run never gets to report anything, and this is what
+  // makes the resume button appear next time. Cleared only on a clean finish.
+  persistPref('encryptSyncIncomplete', true);
+  await flushVaultSettings().catch(() => {});
+  renderSyncEncryptionSetting();
+
+  let stats;
+  try {
+    stats = await convertVaultEncryption(encrypt);
+  } catch (err) {
+    hideProgress();
+    renderSyncEncryptionSetting();
+    await uiAlert(t('sync_enc_convert_failed_title'), {
+      message: err.message || t('sync_enc_convert_failed'),
+    });
+    return;
+  }
+  const complete = !stats.failed && !stats.tooLarge && !stats.cancelled;
+  if (complete) persistPref('encryptSyncIncomplete', false);
+  renderSyncEncryptionSetting();
+  if (complete) {
+    flash(conversionSummary(stats));
+  } else {
+    await uiAlert(t('sync_enc_convert_failed_title'), {
+      message: conversionSummary(stats),
+    });
+  }
 }
 
 (function setupSyncEncryptionSetting() {
   const toggle = document.getElementById('sync-encryption-toggle');
-  if (!toggle) return;
-  toggle.addEventListener('change', async () => {
-    // Turning encryption off weakens what the storage provider can see, so it
-    // is confirmed explicitly. Turning it back on needs no confirmation.
-    if (!toggle.checked) {
-      const ok = await uiConfirm(t('sync_enc_off_title'), {
-        message: t('sync_enc_off_confirm'),
-        okText: t('sync_enc_off_ok'),
-        danger: true,
-      });
+  if (toggle) {
+    toggle.addEventListener('change', async () => {
+      const encrypt = toggle.checked;
+      // Both directions rewrite every file already in storage, so both are
+      // confirmed — turning encryption off because it weakens what the provider
+      // can see, turning it on because it is still a bulk rewrite of the vault.
+      const ok = await uiConfirm(
+        encrypt ? t('sync_enc_on_title') : t('sync_enc_off_title'),
+        {
+          message: encrypt
+            ? t('sync_enc_on_confirm')
+            : t('sync_enc_off_confirm'),
+          okText: encrypt ? t('sync_enc_on_ok') : t('sync_enc_off_ok'),
+          danger: !encrypt,
+        },
+      );
       if (!ok) {
         renderSyncEncryptionSetting(); // snap back to the stored value
         return;
       }
-    }
-    persistPref('encryptSync', toggle.checked);
-    renderSyncEncryptionSetting();
-    flash(toggle.checked ? t('sync_enc_saved_on') : t('sync_enc_saved_off'));
-  });
+      // Record the mode first: whatever the conversion reaches, every write
+      // from this moment on already follows the mode the user chose.
+      persistPref('encryptSync', encrypt);
+      renderSyncEncryptionSetting();
+      await runVaultConversion(encrypt);
+    });
+  }
+
+  // Finishes a conversion that was cancelled or interrupted (a closed tab, a
+  // dropped connection). Only rendered while there is something to finish; the
+  // files already in the current mode's form are skipped either way.
+  const resume = document.getElementById('sync-encryption-resume');
+  if (resume) {
+    resume.addEventListener('click', () =>
+      runVaultConversion(syncEncryptionOn()),
+    );
+  }
 })();
 
 (function setupAutosaveSetting() {
@@ -7525,7 +7763,7 @@ function hideLoading() {
 // a large folder) show a real bar with counts instead of a spinner the user
 // stares at for minutes. Call showProgress(label), then updateProgress(done,
 // total, sub) as work proceeds, then hideProgress() when finished.
-function showProgress(label) {
+function showProgress(label, opts) {
   let el = $('#progress-overlay');
   if (!el) {
     el = document.createElement('div');
@@ -7535,7 +7773,9 @@ function showProgress(label) {
       '<div class="loading-box progress-box">' +
       '<div class="loading-text"></div>' +
       '<div class="progress-track indeterminate"><i></i></div>' +
-      '<div class="progress-sub"></div></div>';
+      '<div class="progress-sub"></div>' +
+      '<button type="button" class="btn-ghost progress-cancel" hidden></button>' +
+      '</div>';
     document.body.appendChild(el);
   }
   el.querySelector('.loading-text').textContent = label || t('loading');
@@ -7543,6 +7783,14 @@ function showProgress(label) {
   const track = el.querySelector('.progress-track');
   track.classList.add('indeterminate');
   track.querySelector('i').style.width = '';
+  // Only long operations that can stop safely mid-way offer a cancel button;
+  // the others render exactly as before.
+  const cancel = el.querySelector('.progress-cancel');
+  const onCancel = opts && opts.onCancel;
+  cancel.onclick = onCancel || null;
+  cancel.textContent = (opts && opts.cancelText) || t('cancel');
+  cancel.hidden = !onCancel;
+  cancel.disabled = false;
   el.hidden = false;
 }
 

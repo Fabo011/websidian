@@ -5,7 +5,8 @@
  *   - edit <-> reading view keeps the reading position (scroll fraction)
  *   - open tabs can be reordered
  *   - only one blocking dialog is visible (storage setup vs. re-login)
- *   - sync encryption can be switched off, defaulting to on
+ *   - sync encryption can be switched off, defaulting to on, and which files
+ *     a whole-vault conversion touches
  *
  * The decisions live in wo-ui-state.js so they are exercised here without a DOM;
  * app.js only reads geometry, moves nodes and toggles `hidden` from them.
@@ -201,6 +202,57 @@ describe('syncEncryptionEnabled', () => {
   it('fails closed on a corrupt value', () => {
     expect(WOUiState.syncEncryptionEnabled('false')).toBe(true);
     expect(WOUiState.syncEncryptionEnabled(0)).toBe(true);
+  });
+});
+
+describe('isConvertiblePath', () => {
+  const opts = { settingsPath: '.websidian/settings.json', chatDir: 'chats' };
+
+  it('converts ordinary vault files', () => {
+    expect(WOUiState.isConvertiblePath('note.md', opts)).toBe(true);
+    expect(WOUiState.isConvertiblePath('a/b/photo.png', opts)).toBe(true);
+    // A folder merely *named* like the chat dir is still the user's own file.
+    expect(WOUiState.isConvertiblePath('chatsworth/note.md', opts)).toBe(true);
+  });
+
+  it('never converts chat logs or chat images', () => {
+    // Converting these to plaintext would write the *other* person's
+    // end-to-end encrypted messages out in the clear.
+    expect(WOUiState.isConvertiblePath('chats/bob/bob.chat', opts)).toBe(false);
+    expect(
+      WOUiState.isConvertiblePath('chats/bob/chat-images/x.png', opts),
+    ).toBe(false);
+    expect(WOUiState.isConvertiblePath('chats', opts)).toBe(false);
+  });
+
+  it('never converts the vault settings file', () => {
+    expect(WOUiState.isConvertiblePath('.websidian/settings.json', opts)).toBe(
+      false,
+    );
+  });
+
+  it('ignores empty paths', () => {
+    expect(WOUiState.isConvertiblePath('', opts)).toBe(false);
+    expect(WOUiState.isConvertiblePath(null, opts)).toBe(false);
+  });
+});
+
+describe('conversionAction', () => {
+  it('converts files that are in the wrong form', () => {
+    expect(WOUiState.conversionAction(false, true)).toBe('encrypt');
+    expect(WOUiState.conversionAction(true, false)).toBe('decrypt');
+  });
+
+  it('skips files already in the target form, so a re-run is idempotent', () => {
+    expect(WOUiState.conversionAction(true, true)).toBe('skip');
+    expect(WOUiState.conversionAction(false, false)).toBe('skip');
+  });
+
+  it('never double-encrypts an already encrypted file', () => {
+    // Running the conversion twice must be a no-op the second time around.
+    const first = WOUiState.conversionAction(false, true); // encrypt
+    expect(first).toBe('encrypt');
+    expect(WOUiState.conversionAction(true, true)).toBe('skip');
   });
 });
 

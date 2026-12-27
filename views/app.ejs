@@ -531,13 +531,18 @@
             <h3 class="settings-group-title"><i class="bi bi-shield-lock"></i> <span data-i18n="sync_enc_title">File encryption</span></h3>
             <label class="settings-check">
               <input type="checkbox" id="sync-encryption-toggle" checked />
-              <span data-i18n="sync_enc_label">Encrypt files before syncing them to your storage</span>
+              <span data-i18n="sync_enc_label">Encrypt my files</span>
             </label>
-            <p class="settings-hint" data-i18n="sync_enc_hint">On (recommended): files are encrypted in your browser, so your storage provider only ever holds unreadable data. Off: files are stored exactly as they are, so you can open them with other apps directly from your storage. This only affects files saved from now on — files already stored stay readable either way, and you can switch back at any time.</p>
+            <p class="settings-hint" data-i18n-html="sync_enc_hint">On (recommended): files are encrypted in your browser, so your storage provider only ever holds unreadable data. Off: files are stored exactly as they are, so you can open them with other apps directly from your storage. Switching applies to your <strong>whole vault</strong> — every file already in storage is converted too, which can take a while on a large vault. Your chats stay encrypted either way, and you can switch back at any time.</p>
             <div class="settings-callout settings-callout-warn" id="sync-encryption-warning" hidden>
               <i class="bi bi-exclamation-triangle"></i>
-              <span data-i18n="sync_enc_off_notice">Encryption is off. New files are stored unencrypted and anyone with access to your storage can read them.</span>
+              <span data-i18n="sync_enc_off_notice">Encryption is off. Your files are stored unencrypted and anyone with access to your storage can read them.</span>
             </div>
+            <div class="settings-callout" id="sync-encryption-resume-note" hidden>
+              <i class="bi bi-arrow-repeat"></i>
+              <span data-i18n="sync_enc_resume_note">A conversion was not finished, so some files are still in the other form. They are perfectly readable here — run it again to finish the rest.</span>
+            </div>
+            <button id="sync-encryption-resume" class="btn-ghost settings-inline-btn" type="button" hidden data-i18n="sync_enc_resume_btn">Finish conversion</button>
           </div>
 
           <% if (typeof userStorageEnabled !== 'undefined' && userStorageEnabled) { %>

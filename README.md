@@ -29,9 +29,13 @@ A small, self-hosted Obsidian-like markdown knowledge app.
   is issued at registration to restore access if you forget your password.
   Encryption is the default and recommended; users who need their files readable
   straight from their own storage can turn it off per vault under
-  **Settings → File storage → File encryption**. The switch applies to writes
-  from then on — reads stay tolerant of both, so existing files keep working and
-  the mode can be changed back at any time
+  **Settings → File storage → File encryption**. The switch applies to the
+  **whole vault**: flipping it converts every file already in storage as well,
+  in either direction, by downloading each file, converting it in the browser and
+  writing it back. Reads tolerate both forms, so a conversion is safe to cancel
+  and resume ("Finish conversion") and the vault stays fully usable while
+  it is mixed. Chat logs and chat images always stay encrypted — a conversation
+  also holds the other participant's messages
 - **Account dashboard:** click your username to see storage usage against your
   quota and to delete your account (and all its data)
 - **Features:** create/edit/delete markdown notes, nested folders, attachments

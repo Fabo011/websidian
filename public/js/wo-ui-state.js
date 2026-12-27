@@ -201,6 +201,54 @@
     return pref !== false;
   }
 
+  /* ---------------------------------------------------------------------
+   * Vault encryption conversion
+   *
+   * The encryption switch applies to the WHOLE vault, not just new writes:
+   * turning it off rewrites every already-stored file as plaintext, turning it
+   * on re-encrypts every plaintext file. Reads tolerate both forms, so a run
+   * that is cancelled or interrupted leaves a working, mixed vault that simply
+   * finishes when the conversion is run again.
+   *
+   * Two files are deliberately never converted:
+   *   - the vault's own settings file: app metadata (the encryption preference
+   *     itself, UI prefs, reading positions), not user content;
+   *   - chat logs and chat images: a conversation holds the *other* person's
+   *     end-to-end encrypted messages. They agreed to encrypted chat, not to
+   *     their messages being written out in the clear to someone else's storage
+   *     provider, so chat stays sealed with the vault key in both directions.
+   * ------------------------------------------------------------------------ */
+
+  /**
+   * Whether a vault path takes part in an encryption conversion.
+   * @param {string} path vault-relative path
+   * @param {{settingsPath: string, chatDir: string}} opts reserved locations
+   * @returns {boolean}
+   */
+  function isConvertiblePath(path, opts) {
+    const p = String(path || '');
+    if (!p) return false;
+    const o = opts || {};
+    if (o.settingsPath && p === o.settingsPath) return false;
+    if (o.chatDir && (p === o.chatDir || p.startsWith(o.chatDir + '/'))) {
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * What to do with one file, given how it is stored now and the mode we want.
+   * Files already in the target form are skipped, which is what makes a
+   * conversion idempotent and resumable.
+   * @param {boolean} isEncrypted whether the stored bytes are ciphertext
+   * @param {boolean} wantEncrypted the mode being switched to
+   * @returns {'encrypt'|'decrypt'|'skip'}
+   */
+  function conversionAction(isEncrypted, wantEncrypted) {
+    if (!!isEncrypted === !!wantEncrypted) return 'skip';
+    return wantEncrypted ? 'encrypt' : 'decrypt';
+  }
+
   return {
     scrollFraction,
     scrollTopForFraction,
@@ -209,5 +257,7 @@
     tabDropIndex,
     storageSetupVisible,
     syncEncryptionEnabled,
+    isConvertiblePath,
+    conversionAction,
   };
 });

@@ -301,6 +301,12 @@ a { color: var(--accent); }
   justify-content: center;
   gap: 6px;
 }
+/* This author `display` beats the user-agent `[hidden] { display: none }`, so
+   any button toggled with `el.hidden` stayed on screen regardless (the billing
+   "Manage subscription" / "Donate" links and the encryption conversion button
+   were all permanently visible). Restate the hidden case for the whole class
+   rather than per button. */
+.btn-primary[hidden], .btn-ghost[hidden] { display: none !important; }
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; }
 
 .totp-qr {
@@ -1499,6 +1505,11 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
 /* Determinate progress overlay (export / delete of large folders). Reuses the
    loading-box look but shows a real bar + counts instead of a bare spinner. */
 .progress-box { min-width: 280px; max-width: min(420px, 90vw); }
+/* Shown only for long operations that can stop safely part-way (the vault
+   encryption conversion); .btn-ghost[hidden] above keeps it out of the box
+   otherwise. */
+.progress-cancel { align-self: center; margin-top: 4px; }
+.progress-cancel:disabled { opacity: 0.6; cursor: default; }
 .progress-box .loading-text { font-size: 14px; color: var(--text); font-weight: 600; }
 .progress-track {
   width: 100%;
@@ -1574,6 +1585,21 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
 /* Opens on top of the account dashboard overlay, which shares z-index 100. */
 #change-password-overlay,
 #reset-totp-overlay { z-index: 110; }
+/* The shared confirm/alert/prompt dialog must be answerable from *anywhere*.
+   It used to share z-index 100 with #dashboard-overlay while sitting earlier in
+   the DOM, so every confirmation raised from the settings window was painted
+   behind it and the user could not see — let alone answer — it. A blocking
+   question therefore outranks every other overlay: the settings window (100),
+   the vault-file picker (120) and the upload panel (.wo-up-overlay, 1000,
+   injected by the upload bundle — an upload error alert was behind it too).
+   Only the .flash toast (1100) stays above, since transient feedback must never
+   be hidden and never blocks anything. */
+#modal-overlay { z-index: 1050; }
+/* Determinate progress for long operations that can be started from inside the
+   settings window (the vault encryption conversion), so it must clear the
+   settings overlay too. Its base .loading-overlay z-index of 90 deliberately
+   stays *below* modals for the plain spinner. */
+#progress-overlay { z-index: 115; }
 /* The bring-your-own-storage nudge is a *background* blocker: it must never
    paint over a dialog the user has to answer (re-login/unlock, confirmations)
    or over the settings window that completes the setup. app.js also hides it
@@ -1992,6 +2018,11 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
   color: var(--text);
 }
 .settings-callout .bi { flex: none; margin-top: 2px; }
+/* `display: flex` above is an author rule, so it beats the user-agent
+   `[hidden] { display: none }` — a callout toggled with `el.hidden` stayed
+   visible (the "encryption is off" warning showed while it was on). Any
+   element given a `display` must restate the hidden case. */
+.settings-callout[hidden] { display: none; }
 .settings-callout-warn { border-color: #d9930b55; background: #d9930b14; }
 .settings-callout-warn .bi { color: #d9930b; }
 
