@@ -3,6 +3,7 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -139,6 +140,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class VaultService {
+  private readonly logger = new Logger(VaultService.name);
+
   constructor(
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
     private readonly users: UsersService,
@@ -427,13 +430,27 @@ export class VaultService {
     const data = Buffer.from(content, 'base64');
     await this.assertWithinQuota(username, data.length, existingSize);
     await this.storage.writeBytes(storageId, relPath, data);
-    const stat = await this.storage.statFile(storageId, relPath);
+    // The bytes are stored from here on. Re-reading the file's metadata only
+    // produces the new version token, so a backend that refuses *that* call
+    // (a WebDAV lock on the file we just wrote, a rate-limited HEAD, a brief
+    // inconsistency) must not turn a successful save into a failed request —
+    // that is what reported "Internal server error" for links that had in fact
+    // been saved. Without a version the client simply force-writes next time
+    // instead of doing concurrent-edit detection against a token we never got.
+    let version: string | undefined;
+    try {
+      version = this.versionOf(await this.storage.statFile(storageId, relPath));
+    } catch (err) {
+      this.logger.warn(
+        `Stored ${relPath} but could not read back its version: ${String(err)}`,
+      );
+    }
     return {
       path: relPath,
       name: basename(relPath),
       ext: this.ext(relPath),
       content,
-      version: this.versionOf(stat),
+      version,
     };
   }
 

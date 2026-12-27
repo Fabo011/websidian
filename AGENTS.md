@@ -34,7 +34,13 @@ dependency-specific gotchas (otplib pin, cache-busting, lockfile/Node version).
    open at the same time.** Known layers (high → low): `.flash` toast **1100**,
    `.wo-up-overlay` upload panel **1000**, `.flash` was **200** and rendered
    *behind* the upload panel — the exact bug class to avoid. `#*-overlay`
-   modals **100–110**, `.loading-overlay` spinner **90**. Never introduce an
+   modals **100–110**, `#storage-setup-overlay` nudge **95**,
+   `.loading-overlay` spinner **90**.
+   Equally: **only one blocking dialog may be visible at a time.** The storage
+   nudge sat at the same z-index as `#modal-overlay` and later in the DOM, so it
+   painted over the re-login prompt and both fought for focus. New blocking
+   overlays go through `applyStorageSetupGate()` / `WOUiState.storageSetupVisible`
+   in the same way, not just a z-index tweak. Never introduce an
    error/success/toast/alert whose z-index is below an overlay it can coexist
    with, and prefer surfacing an error where the user is looking (e.g. inline in
    the open panel) over a toast that a higher overlay could cover.
@@ -52,7 +58,10 @@ dependency-specific gotchas (otplib pin, cache-busting, lockfile/Node version).
      `test-frontend/**/*.spec.js`. Frontend logic must be **testable without a
      DOM** — put pure helpers (formatting, validation, parsing, CSV, URL
      sanitizing, etc.) in `public/js/wo-util.js` (dual-mode: `window.WOUtil`
-     in the browser, `module.exports` under Jest) rather than burying them in
+     in the browser, `module.exports` under Jest) — or, for UI-state rules
+     (scroll sync, tab order, dialog precedence, restore guards),
+     `public/js/wo-ui-state.js` (`window.WOUiState`), which exists so neither
+     file crosses the 1000-line limit — rather than burying them in
      `public/js/app.js`, which runs DOM side-effects on load and cannot be
      `require`d. When you add or change frontend behaviour, add or update the
      matching `test-frontend/*.spec.js` — tests are part of the feature, not a

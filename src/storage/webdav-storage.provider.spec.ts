@@ -137,10 +137,15 @@ describe('WebdavStorageProvider', () => {
       await expect(provider.list('user', 'ghost')).resolves.toEqual([]);
     });
 
-    it('propagates other errors', async () => {
+    it('surfaces other errors as an actionable storage failure', async () => {
+      // Not the driver's raw error any more: that rendered as a bare
+      // "500 Internal server error" which named neither the cause nor anything
+      // the user could do about it (see common/storage-error.ts).
       const { provider, client } = makeProvider();
       client.getDirectoryContents.mockRejectedValue(httpError(500));
-      await expect(provider.list('user', 'dir')).rejects.toThrow('http 500');
+      await expect(provider.list('user', 'dir')).rejects.toThrow(
+        /storage provider could not complete this request \(HTTP 500\)/,
+      );
     });
   });
 

@@ -314,6 +314,35 @@ describe('VaultService', () => {
       ).resolves.toBeDefined();
     });
 
+    it('still succeeds when the version cannot be read back after the write', async () => {
+      // Regression: the bytes are already stored at this point, so a backend
+      // that refuses the metadata read (e.g. a WebDAV lock on the file we just
+      // wrote) must not turn the save into "Internal server error". The
+      // response simply carries no version, which makes the client force-write
+      // next time instead of sending a token it never received.
+      const { service, storage } = makeService();
+      storage.isFile.mockResolvedValue(true);
+      storage.statFile
+        .mockResolvedValueOnce({ size: 10, mtimeMs: 2000 }) // pre-write check
+        .mockRejectedValueOnce(new Error('423 Locked')); // post-write read-back
+
+      const result = await service.writeTextFile('alice', 'a.md', 'eA==');
+
+      expect(storage.writeBytes).toHaveBeenCalled();
+      expect(result.version).toBeUndefined();
+      expect(result).toMatchObject({ path: 'a.md', name: 'a.md', ext: 'md' });
+    });
+
+    it('still fails when the write itself fails', async () => {
+      const { service, storage } = makeService();
+      storage.isFile.mockResolvedValue(false);
+      storage.writeBytes.mockRejectedValue(new Error('backend down'));
+
+      await expect(
+        service.writeTextFile('alice', 'a.md', 'eA=='),
+      ).rejects.toThrow('backend down');
+    });
+
     it('enforces the quota, crediting the overwritten size', async () => {
       const { service, storage } = makeService({ quotaBytes: 100 });
       storage.isFile.mockResolvedValue(true);

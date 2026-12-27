@@ -547,6 +547,8 @@
         'When you sign up, your browser generates a random vault key and locks it with a key derived from your password (PBKDF2, 600,000 iterations). Your password and the vault key <strong>never leave your device</strong>. Because the server is blind to your content, things that would normally happen server-side &mdash; markdown rendering, full-text content search and the <a href="#backup">export</a> &mdash; all run locally in your browser instead.',
       docs_enc_p3:
         'Filenames and folder names stay readable on the server so your file tree keeps working; only the <em>contents</em> of files are encrypted.',
+      docs_enc_p4:
+        'Encryption is on by default and that is the recommended setting. If you need your files readable directly from your own storage &mdash; to open them with another app, for example &mdash; you can turn it off under <strong>Settings &rarr; File storage &rarr; File encryption</strong>. That only changes files saved from then on: anything already stored stays as it is, both kinds remain readable in websidian, and you can switch back at any time. With encryption off, anyone who can read your storage can read those files.',
       docs_pw_h: 'Recovery key &mdash; and why there is no password reset',
       docs_pw_p1:
         'Because only you can decrypt your vault, we <strong>cannot reset your password</strong> for you &mdash; there is no &ldquo;forgot password&rdquo; e-mail that could ever give someone access. Instead, when you register you are shown a one-time <strong>recovery key</strong>. It unlocks your vault independently of your password, so it is your way back in if you ever forget it.',
@@ -570,6 +572,8 @@
         'Files you open are kept as <strong>tabs</strong>, like in a code editor, so you can switch between several notes, drawings, the calendar, the graph and web links without anything reloading. A small counter at the left of the tab bar shows how many tabs are open and the maximum, for example <code>3/8</code>.',
       docs_tabs_p2:
         '<strong>Why there is a limit.</strong> Each open file holds a live connection to your storage. If too many files were open at once, your storage backend &mdash; especially a <strong>WebDAV</strong> server &mdash; could be overloaded by the many simultaneous connections and become slow or unreliable. The limit keeps that connection healthy.',
+      docs_tabs_move:
+        '<strong>Rearranging tabs.</strong> Drag a tab to move it anywhere in the bar &mdash; press and hold on a touchscreen, then drag. With the keyboard, <code>Ctrl</code>/<code>Cmd</code> + <code>Shift</code> + <code>Page&nbsp;Up</code>/<code>Page&nbsp;Down</code> moves the current tab one place. The order is remembered, so a reload brings the tabs back the way you arranged them.',
       docs_tabs_p3:
         '<strong>What happens when it is full.</strong> When the counter turns red you have reached the maximum. Opening another file does nothing until you <strong>close a tab</strong> first &mdash; your open files are never closed automatically and nothing is lost. Close a tab with its &times; button or a middle-click, then open the next file.',
       docs_files_h: 'Supported files',
@@ -832,6 +836,18 @@
       autosave_setting_hint:
         'When on, edits to notes, drawings and boards are saved to your storage a couple of seconds after you stop typing — nothing is kept only in this browser, so every device stays in sync. When off, use Save (or Ctrl/Cmd+S). Writes are throttled to protect your storage connection.',
       autosave_saved: 'Autosave setting updated.',
+      sync_enc_title: 'File encryption',
+      sync_enc_label: 'Encrypt files before syncing them to your storage',
+      sync_enc_hint:
+        'On (recommended): files are encrypted in your browser, so your storage provider only ever holds unreadable data. Off: files are stored exactly as they are, so you can open them with other apps directly from your storage. This only affects files saved from now on — files already stored stay readable either way, and you can switch back at any time.',
+      sync_enc_off_notice:
+        'Encryption is off. New files are stored unencrypted and anyone with access to your storage can read them.',
+      sync_enc_off_title: 'Turn off file encryption?',
+      sync_enc_off_confirm:
+        'Files you save from now on will be stored unencrypted on your storage provider. Anyone who can read your storage can read them. Files already stored stay encrypted, and you can turn encryption back on at any time.',
+      sync_enc_off_ok: 'Turn encryption off',
+      sync_enc_saved_on: 'New files will be encrypted.',
+      sync_enc_saved_off: 'New files will be stored unencrypted.',
       autosave_conflict:
         'Autosave paused: this file was changed on another device. Save manually to resolve.',
       last_saved_saving: 'Saving…',
@@ -1747,6 +1763,8 @@
         'Bei der Registrierung erzeugt dein Browser einen zufälligen Tresorschlüssel und sperrt ihn mit einem aus deinem Passwort abgeleiteten Schlüssel (PBKDF2, 600.000 Iterationen). Dein Passwort und der Tresorschlüssel <strong>verlassen niemals dein Gerät</strong>. Weil der Server deine Inhalte nicht kennt, laufen Dinge, die normalerweise serverseitig passieren würden &mdash; Markdown-Rendering, Volltextsuche und der <a href="#backup">Export</a> &mdash; stattdessen lokal in deinem Browser.',
       docs_enc_p3:
         'Datei- und Ordnernamen bleiben auf dem Server lesbar, damit dein Dateibaum funktioniert; nur die <em>Inhalte</em> der Dateien sind verschlüsselt.',
+      docs_enc_p4:
+        'Verschlüsselung ist standardmäßig aktiviert und das ist die empfohlene Einstellung. Wenn du deine Dateien direkt aus deinem eigenen Speicher lesen können musst &mdash; etwa um sie mit einer anderen App zu öffnen &mdash; kannst du sie unter <strong>Einstellungen &rarr; Dateispeicher &rarr; Dateiverschlüsselung</strong> ausschalten. Das betrifft nur ab dann gespeicherte Dateien: Bereits Gespeichertes bleibt unverändert, beides bleibt in websidian lesbar, und du kannst jederzeit zurückwechseln. Ist die Verschlüsselung aus, kann jeder, der deinen Speicher lesen kann, diese Dateien lesen.',
       docs_pw_h:
         'Wiederherstellungsschlüssel &mdash; und warum es kein Zurücksetzen des Passworts gibt',
       docs_pw_p1:
@@ -1771,6 +1789,8 @@
         'Geöffnete Dateien werden als <strong>Tabs</strong> gehalten, wie in einem Code-Editor, sodass du zwischen mehreren Notizen, Zeichnungen, dem Kalender, dem Graph und den Weblinks wechseln kannst, ohne dass etwas neu lädt. Ein kleiner Zähler links in der Tab-Leiste zeigt, wie viele Tabs offen sind und wie viele maximal möglich sind, zum Beispiel <code>3/8</code>.',
       docs_tabs_p2:
         '<strong>Warum es ein Limit gibt.</strong> Jede offene Datei hält eine aktive Verbindung zu deinem Speicher. Wären zu viele Dateien gleichzeitig geöffnet, könnte dein Speicher-Backend &mdash; besonders ein <strong>WebDAV</strong>-Server &mdash; durch die vielen gleichzeitigen Verbindungen überlastet und langsam oder unzuverlässig werden. Das Limit hält diese Verbindung gesund.',
+      docs_tabs_move:
+        '<strong>Tabs umsortieren.</strong> Zieh einen Tab an eine beliebige Stelle der Leiste &mdash; auf dem Touchscreen gedrückt halten und dann ziehen. Mit der Tastatur verschiebt <code>Strg</code>/<code>Cmd</code> + <code>Umschalt</code> + <code>Bild&nbsp;auf</code>/<code>Bild&nbsp;ab</code> den aktuellen Tab um eine Position. Die Reihenfolge wird gemerkt, ein Neuladen stellt die Tabs also so wieder her, wie du sie angeordnet hast.',
       docs_tabs_p3:
         '<strong>Was passiert, wenn es voll ist.</strong> Wird der Zähler rot, hast du das Maximum erreicht. Eine weitere Datei zu öffnen bewirkt nichts, bis du zuerst einen <strong>Tab schließt</strong> &mdash; deine offenen Dateien werden nie automatisch geschlossen und nichts geht verloren. Schließe einen Tab mit seinem &times;-Knopf oder per Mittelklick und öffne dann die nächste Datei.',
       docs_files_h: 'Unterstützte Dateien',
@@ -2034,6 +2054,18 @@
       autosave_setting_hint:
         'Wenn aktiviert, werden Änderungen an Notizen, Zeichnungen und Boards ein paar Sekunden nach dem Tippen in deinem Speicher gesichert — nichts bleibt nur in diesem Browser, sodass alle Geräte synchron bleiben. Wenn deaktiviert, nutze Speichern (oder Strg/Cmd+S). Schreibvorgänge werden gedrosselt, um deine Speicherverbindung zu schonen.',
       autosave_saved: 'Einstellung für automatisches Speichern aktualisiert.',
+      sync_enc_title: 'Dateiverschlüsselung',
+      sync_enc_label: 'Dateien vor dem Sync in deinen Speicher verschlüsseln',
+      sync_enc_hint:
+        'Aktiviert (empfohlen): Dateien werden in deinem Browser verschlüsselt, dein Speicheranbieter hält also nur unlesbare Daten. Deaktiviert: Dateien werden unverändert gespeichert, du kannst sie also direkt aus deinem Speicher mit anderen Apps öffnen. Das betrifft nur ab jetzt gespeicherte Dateien — bereits gespeicherte Dateien bleiben in beiden Fällen lesbar, und du kannst jederzeit zurückwechseln.',
+      sync_enc_off_notice:
+        'Verschlüsselung ist aus. Neue Dateien werden unverschlüsselt gespeichert und jeder mit Zugriff auf deinen Speicher kann sie lesen.',
+      sync_enc_off_title: 'Dateiverschlüsselung ausschalten?',
+      sync_enc_off_confirm:
+        'Ab jetzt gespeicherte Dateien liegen unverschlüsselt bei deinem Speicheranbieter. Jeder, der deinen Speicher lesen kann, kann sie lesen. Bereits gespeicherte Dateien bleiben verschlüsselt, und du kannst die Verschlüsselung jederzeit wieder einschalten.',
+      sync_enc_off_ok: 'Verschlüsselung ausschalten',
+      sync_enc_saved_on: 'Neue Dateien werden verschlüsselt.',
+      sync_enc_saved_off: 'Neue Dateien werden unverschlüsselt gespeichert.',
       autosave_conflict:
         'Automatisches Speichern pausiert: Diese Datei wurde auf einem anderen Gerät geändert. Speichere manuell, um das zu lösen.',
       last_saved_saving: 'Speichere…',
