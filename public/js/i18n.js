@@ -548,7 +548,7 @@
       docs_enc_p3:
         'Filenames and folder names stay readable on the server so your file tree keeps working; only the <em>contents</em> of files are encrypted.',
       docs_enc_p4:
-        'Encryption is on by default and that is the recommended setting. If you need your files readable directly from your own storage &mdash; to open them with another app, for example &mdash; you can turn it off under <strong>Settings &rarr; File storage &rarr; File encryption</strong>. That only changes files saved from then on: anything already stored stays as it is, both kinds remain readable in websidian, and you can switch back at any time. With encryption off, anyone who can read your storage can read those files.',
+        'Encryption is on by default and that is the recommended setting. If you need your files readable directly from your own storage &mdash; to open them with another app, for example &mdash; you can turn it off under <strong>Settings &rarr; File storage &rarr; File encryption</strong>. The switch applies to your <strong>whole vault</strong>: every file already in your storage is converted as well, not just the ones you save afterwards, so on a large vault it takes a while &mdash; each file is downloaded, converted in your browser and written back. You can stop a conversion and finish it later with <strong>Finish conversion</strong>; files are readable in websidian throughout, whichever form they are in. Your chats are the one exception and always stay encrypted, because a conversation also contains the other person&rsquo;s messages. With encryption off, anyone who can read your storage can read your files.',
       docs_pw_h: 'Recovery key &mdash; and why there is no password reset',
       docs_pw_p1:
         'Because only you can decrypt your vault, we <strong>cannot reset your password</strong> for you &mdash; there is no &ldquo;forgot password&rdquo; e-mail that could ever give someone access. Instead, when you register you are shown a one-time <strong>recovery key</strong>. It unlocks your vault independently of your password, so it is your way back in if you ever forget it.',
@@ -837,17 +837,32 @@
         'When on, edits to notes, drawings and boards are saved to your storage a couple of seconds after you stop typing — nothing is kept only in this browser, so every device stays in sync. When off, use Save (or Ctrl/Cmd+S). Writes are throttled to protect your storage connection.',
       autosave_saved: 'Autosave setting updated.',
       sync_enc_title: 'File encryption',
-      sync_enc_label: 'Encrypt files before syncing them to your storage',
+      sync_enc_label: 'Encrypt my files',
       sync_enc_hint:
-        'On (recommended): files are encrypted in your browser, so your storage provider only ever holds unreadable data. Off: files are stored exactly as they are, so you can open them with other apps directly from your storage. This only affects files saved from now on — files already stored stay readable either way, and you can switch back at any time.',
+        'On (recommended): files are encrypted in your browser, so your storage provider only ever holds unreadable data. Off: files are stored exactly as they are, so you can open them with other apps directly from your storage. Switching applies to your <strong>whole vault</strong> — every file already in storage is converted too, which can take a while on a large vault. Your chats stay encrypted either way, and you can switch back at any time.',
       sync_enc_off_notice:
-        'Encryption is off. New files are stored unencrypted and anyone with access to your storage can read them.',
+        'Encryption is off. Your files are stored unencrypted and anyone with access to your storage can read them.',
       sync_enc_off_title: 'Turn off file encryption?',
       sync_enc_off_confirm:
-        'Files you save from now on will be stored unencrypted on your storage provider. Anyone who can read your storage can read them. Files already stored stay encrypted, and you can turn encryption back on at any time.',
-      sync_enc_off_ok: 'Turn encryption off',
-      sync_enc_saved_on: 'New files will be encrypted.',
-      sync_enc_saved_off: 'New files will be stored unencrypted.',
+        'This decrypts your whole vault: every file already in your storage is rewritten unencrypted, and so is everything you save from now on. Anyone who can read your storage can then read them. Your chats stay encrypted. On a large vault this takes a while, and you can turn encryption back on at any time.',
+      sync_enc_off_ok: 'Decrypt my vault',
+      sync_enc_on_title: 'Turn on file encryption?',
+      sync_enc_on_confirm:
+        'This encrypts your whole vault: every file already in your storage is rewritten as encrypted, and so is everything you save from now on. Your storage provider can then no longer read any of it. On a large vault this takes a while — every file is downloaded, encrypted in your browser and written back.',
+      sync_enc_on_ok: 'Encrypt my vault',
+      sync_enc_resume_note:
+        'A conversion was not finished, so some files are still in the other form. They are perfectly readable here — run it again to finish the rest.',
+      sync_enc_resume_btn: 'Finish conversion',
+      sync_enc_converting_on: 'Encrypting your vault…',
+      sync_enc_converting_off: 'Decrypting your vault…',
+      sync_enc_convert_listing: 'Looking at your files…',
+      sync_enc_convert_done: 'Vault converted. {n} file(s) rewritten.',
+      sync_enc_convert_cancelled:
+        'Conversion stopped. {n} file(s) were converted; the rest are unchanged and still readable. Use “Finish conversion” to complete it.',
+      sync_enc_convert_partial:
+        '{n} file(s) converted, {failed} could not be converted. Those are unchanged and still readable — use “Finish conversion” to try them again.',
+      sync_enc_convert_failed_title: 'Conversion incomplete',
+      sync_enc_convert_failed: 'Your vault could not be converted.',
       autosave_conflict:
         'Autosave paused: this file was changed on another device. Save manually to resolve.',
       last_saved_saving: 'Saving…',
@@ -1764,7 +1779,7 @@
       docs_enc_p3:
         'Datei- und Ordnernamen bleiben auf dem Server lesbar, damit dein Dateibaum funktioniert; nur die <em>Inhalte</em> der Dateien sind verschlüsselt.',
       docs_enc_p4:
-        'Verschlüsselung ist standardmäßig aktiviert und das ist die empfohlene Einstellung. Wenn du deine Dateien direkt aus deinem eigenen Speicher lesen können musst &mdash; etwa um sie mit einer anderen App zu öffnen &mdash; kannst du sie unter <strong>Einstellungen &rarr; Dateispeicher &rarr; Dateiverschlüsselung</strong> ausschalten. Das betrifft nur ab dann gespeicherte Dateien: Bereits Gespeichertes bleibt unverändert, beides bleibt in websidian lesbar, und du kannst jederzeit zurückwechseln. Ist die Verschlüsselung aus, kann jeder, der deinen Speicher lesen kann, diese Dateien lesen.',
+        'Verschlüsselung ist standardmäßig aktiviert und das ist die empfohlene Einstellung. Wenn du deine Dateien direkt aus deinem eigenen Speicher lesen können musst &mdash; etwa um sie mit einer anderen App zu öffnen &mdash; kannst du sie unter <strong>Einstellungen &rarr; Dateispeicher &rarr; Dateiverschlüsselung</strong> ausschalten. Das Umschalten gilt für deinen <strong>gesamten Tresor</strong>: Auch jede bereits in deinem Speicher liegende Datei wird umgewandelt, nicht nur die danach gespeicherten &mdash; bei einem großen Tresor dauert das also eine Weile, denn jede Datei wird heruntergeladen, im Browser umgewandelt und zurückgeschrieben. Du kannst eine Umwandlung stoppen und sie später mit <strong>Umwandlung abschließen</strong> fortsetzen; die Dateien bleiben durchgehend in websidian lesbar, in welcher Form auch immer. Deine Chats sind die einzige Ausnahme und bleiben immer verschlüsselt, weil eine Unterhaltung auch die Nachrichten der anderen Person enthält. Ist die Verschlüsselung aus, kann jeder, der deinen Speicher lesen kann, deine Dateien lesen.',
       docs_pw_h:
         'Wiederherstellungsschlüssel &mdash; und warum es kein Zurücksetzen des Passworts gibt',
       docs_pw_p1:
@@ -2055,17 +2070,32 @@
         'Wenn aktiviert, werden Änderungen an Notizen, Zeichnungen und Boards ein paar Sekunden nach dem Tippen in deinem Speicher gesichert — nichts bleibt nur in diesem Browser, sodass alle Geräte synchron bleiben. Wenn deaktiviert, nutze Speichern (oder Strg/Cmd+S). Schreibvorgänge werden gedrosselt, um deine Speicherverbindung zu schonen.',
       autosave_saved: 'Einstellung für automatisches Speichern aktualisiert.',
       sync_enc_title: 'Dateiverschlüsselung',
-      sync_enc_label: 'Dateien vor dem Sync in deinen Speicher verschlüsseln',
+      sync_enc_label: 'Meine Dateien verschlüsseln',
       sync_enc_hint:
-        'Aktiviert (empfohlen): Dateien werden in deinem Browser verschlüsselt, dein Speicheranbieter hält also nur unlesbare Daten. Deaktiviert: Dateien werden unverändert gespeichert, du kannst sie also direkt aus deinem Speicher mit anderen Apps öffnen. Das betrifft nur ab jetzt gespeicherte Dateien — bereits gespeicherte Dateien bleiben in beiden Fällen lesbar, und du kannst jederzeit zurückwechseln.',
+        'Aktiviert (empfohlen): Dateien werden in deinem Browser verschlüsselt, dein Speicheranbieter hält also nur unlesbare Daten. Deaktiviert: Dateien werden unverändert gespeichert, du kannst sie also direkt aus deinem Speicher mit anderen Apps öffnen. Das Umschalten gilt für deinen <strong>gesamten Tresor</strong> — auch jede bereits gespeicherte Datei wird umgewandelt, was bei einem großen Tresor eine Weile dauern kann. Deine Chats bleiben in beiden Fällen verschlüsselt, und du kannst jederzeit zurückwechseln.',
       sync_enc_off_notice:
-        'Verschlüsselung ist aus. Neue Dateien werden unverschlüsselt gespeichert und jeder mit Zugriff auf deinen Speicher kann sie lesen.',
+        'Verschlüsselung ist aus. Deine Dateien werden unverschlüsselt gespeichert und jeder mit Zugriff auf deinen Speicher kann sie lesen.',
       sync_enc_off_title: 'Dateiverschlüsselung ausschalten?',
       sync_enc_off_confirm:
-        'Ab jetzt gespeicherte Dateien liegen unverschlüsselt bei deinem Speicheranbieter. Jeder, der deinen Speicher lesen kann, kann sie lesen. Bereits gespeicherte Dateien bleiben verschlüsselt, und du kannst die Verschlüsselung jederzeit wieder einschalten.',
-      sync_enc_off_ok: 'Verschlüsselung ausschalten',
-      sync_enc_saved_on: 'Neue Dateien werden verschlüsselt.',
-      sync_enc_saved_off: 'Neue Dateien werden unverschlüsselt gespeichert.',
+        'Das entschlüsselt deinen gesamten Tresor: Jede bereits in deinem Speicher liegende Datei wird unverschlüsselt neu geschrieben, ebenso alles, was du ab jetzt speicherst. Jeder, der deinen Speicher lesen kann, kann sie dann lesen. Deine Chats bleiben verschlüsselt. Bei einem großen Tresor dauert das eine Weile, und du kannst die Verschlüsselung jederzeit wieder einschalten.',
+      sync_enc_off_ok: 'Tresor entschlüsseln',
+      sync_enc_on_title: 'Dateiverschlüsselung einschalten?',
+      sync_enc_on_confirm:
+        'Das verschlüsselt deinen gesamten Tresor: Jede bereits in deinem Speicher liegende Datei wird verschlüsselt neu geschrieben, ebenso alles, was du ab jetzt speicherst. Dein Speicheranbieter kann davon dann nichts mehr lesen. Bei einem großen Tresor dauert das eine Weile — jede Datei wird heruntergeladen, im Browser verschlüsselt und zurückgeschrieben.',
+      sync_enc_on_ok: 'Tresor verschlüsseln',
+      sync_enc_resume_note:
+        'Eine Umwandlung wurde nicht abgeschlossen, einige Dateien liegen also noch in der anderen Form vor. Hier sind sie problemlos lesbar — starte sie erneut, um den Rest abzuschließen.',
+      sync_enc_resume_btn: 'Umwandlung abschließen',
+      sync_enc_converting_on: 'Tresor wird verschlüsselt…',
+      sync_enc_converting_off: 'Tresor wird entschlüsselt…',
+      sync_enc_convert_listing: 'Deine Dateien werden gesichtet…',
+      sync_enc_convert_done: 'Tresor umgewandelt. {n} Datei(en) neu geschrieben.',
+      sync_enc_convert_cancelled:
+        'Umwandlung gestoppt. {n} Datei(en) wurden umgewandelt; der Rest ist unverändert und weiterhin lesbar. Nutze „Umwandlung abschließen“, um sie zu vollenden.',
+      sync_enc_convert_partial:
+        '{n} Datei(en) umgewandelt, {failed} konnten nicht umgewandelt werden. Diese sind unverändert und weiterhin lesbar — nutze „Umwandlung abschließen“, um es erneut zu versuchen.',
+      sync_enc_convert_failed_title: 'Umwandlung unvollständig',
+      sync_enc_convert_failed: 'Dein Tresor konnte nicht umgewandelt werden.',
       autosave_conflict:
         'Automatisches Speichern pausiert: Diese Datei wurde auf einem anderen Gerät geändert. Speichere manuell, um das zu lösen.',
       last_saved_saving: 'Speichere…',
