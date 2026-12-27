@@ -131,6 +131,10 @@ async function bootstrap() {
   // Whether end-to-end encrypted chat is enabled, surfaced to the client so the
   // UI can hide the Chat button + settings when the operator disabled it.
   expressInstance.locals.chatEnabled = appConfig.chatEnabled;
+  // Theme a visitor gets before choosing one (DEFAULT_THEME). Read by the
+  // pre-paint script in partials/head.ejs, which runs on every page — hence an
+  // app local rather than a per-controller render argument.
+  expressInstance.locals.defaultTheme = appConfig.defaultTheme;
   // Junk-file patterns (macOS ._*, .DS_Store, …), surfaced to the client so the
   // folder uploader can skip them before queueing instead of letting them fail
   // server-side. Mirrors the guard in tus.setup. Driven by UPLOAD_EXCLUDE_PATTERNS.

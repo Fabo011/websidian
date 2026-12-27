@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 -3 154 166" width="154" height="166" role="img" aria-label="Maine coon cat">
+  <title>Maine coon</title>
+  <defs>
+    <linearGradient id="wo-coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b4e37"/>
+      <stop offset="1" stop-color="#32241a"/>
+    </linearGradient>
+    <linearGradient id="wo-ruff" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#553d2b"/>
+      <stop offset="1" stop-color="#241a12"/>
+    </linearGradient>
+    <radialGradient id="wo-eye" cx="42%" cy="38%" r="68%">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </radialGradient>
+  </defs>
+
+  <!-- lynx tips: the tufts on a maine coon's ear points -->
+  <g fill="none" stroke="#8a6a4c" stroke-width="3.2" stroke-linecap="round">
+    <path d="M45 28 L37 6"/>
+    <path d="M55 24 L53 4"/>
+    <path d="M155 28 L163 6"/>
+    <path d="M145 24 L147 4"/>
+  </g>
+
+  <!-- ears -->
+  <path d="M40 104 L31 24 q1-6 7-3 L96 56 Z" fill="url(#wo-coat)"/>
+  <path d="M160 104 L169 24 q-1-6-7-3 L104 56 Z" fill="url(#wo-coat)"/>
+  <path d="M50 86 L44 38 L84 61 Z" fill="#9c6b58" opacity="0.5"/>
+  <path d="M150 86 L156 38 L116 61 Z" fill="#9c6b58" opacity="0.5"/>
+
+  <!-- ruff: the thick fur collar, drawn as fur spikes around the jaw -->
+  <path fill="url(#wo-ruff)" d="M100 54
+    c38 0 60 24 60 56 0 10-2 18-6 25l10 14-18-6-6 12-9-11-10 12-7-12-14 11-14-11-7 12-10-12-9 11-6-12-18 6 10-14
+    c-4-7-6-15-6-25 0-32 22-56 60-56 Z"/>
+
+  <!-- face -->
+  <path fill="url(#wo-coat)" d="M100 48
+    c34 0 55 23 55 54 0 33-24 54-55 54S45 135 45 102c0-31 21-54 55-54 Z"/>
+
+  <!-- tabby forehead markings (the classic 'M') -->
+  <g fill="none" stroke="#1d140e" stroke-width="4" stroke-linecap="round" opacity="0.55">
+    <path d="M86 66 L92 80"/>
+    <path d="M100 62 L100 78"/>
+    <path d="M114 66 L108 80"/>
+  </g>
+
+  <!-- eyes -->
+  <g>
+    <path d="M60 103 q16-17 32 0 q-16 15-32 0 Z" fill="url(#wo-eye)"/>
+    <path d="M108 103 q16-17 32 0 q-16 15-32 0 Z" fill="url(#wo-eye)"/>
+    <ellipse cx="76" cy="103" rx="4.2" ry="9" fill="#17100a"/>
+    <ellipse cx="124" cy="103" rx="4.2" ry="9" fill="#17100a"/>
+    <circle cx="73.5" cy="98.5" r="2.1" fill="#fffaf0" opacity="0.95"/>
+    <circle cx="121.5" cy="98.5" r="2.1" fill="#fffaf0" opacity="0.95"/>
+  </g>
+
+  <!-- muzzle, nose, mouth -->
+  <ellipse cx="88" cy="131" rx="14" ry="11" fill="#7d5c42" opacity="0.65"/>
+  <ellipse cx="112" cy="131" rx="14" ry="11" fill="#7d5c42" opacity="0.65"/>
+  <path d="M94 121 h12 l-6 8 Z" fill="#e8a08a"/>
+  <path d="M100 129 v6" stroke="#1d140e" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  <path d="M100 135 q-7 7-12 0 M100 135 q7 7 12 0" stroke="#1d140e" stroke-width="2.6"
+        stroke-linecap="round" fill="none"/>
+
+  <!-- whiskers -->
+  <g fill="none" stroke="#f6e8d8" stroke-width="2.2" stroke-linecap="round" opacity="0.75">
+    <path d="M70 125 q-26-6-42-14"/>
+    <path d="M70 132 q-27 0-44 4"/>
+    <path d="M71 139 q-25 7-39 15"/>
+    <path d="M130 125 q26-6 42-14"/>
+    <path d="M130 132 q27 0 44 4"/>
+    <path d="M129 139 q25 7 39 15"/>
+  </g>
+</svg>

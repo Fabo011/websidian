@@ -9,12 +9,21 @@
   --text-muted: #8a8f98;
   --accent: #7c6cf6;
   --accent-hover: #9286f8;
+  /* Text/icon colour on an accent-filled surface. A token, not a hard-coded
+     white, because a light accent (see the cat theme) needs dark text on it. */
+  --on-accent: #ffffff;
   --danger: #e5534b;
   --row-hover: #2f2f2f;
   --row-selected: #34304d;
   --shadow: rgba(0, 0, 0, 0.4);
   --graph-edge: #6b7180;
   --graph-edge-active: #9286f8;
+  --scrollbar-thumb: #4a4a4a;
+  --scrollbar-thumb-hover: #5e5e5e;
+  /* Tells the engine this surface is dark, so anything it draws natively —
+     scrollbars, <select> popups, date pickers, number spinners — is dark too.
+     Without it Firefox paints a light native scrollbar on these dark panes. */
+  color-scheme: dark;
 }
 :root[data-theme='light'] {
   --bg: #ffffff;
@@ -26,13 +35,296 @@
   --text-muted: #6b7280;
   --accent: #6c5ce7;
   --accent-hover: #5a4bd4;
+  --on-accent: #ffffff;
   --danger: #d63b30;
   --row-hover: #e9ebef;
   --row-selected: #e4e0fb;
   --shadow: rgba(0, 0, 0, 0.12);
   --graph-edge: #9aa1ad;
   --graph-edge-active: #6c5ce7;
+  --scrollbar-thumb: #c3c8d0;
+  --scrollbar-thumb-hover: #a6adb8;
+  color-scheme: light;
 }
+
+/* ---------- cat theme (maine coon) ----------------------------------------
+   A third choice next to light and dark, picked in Account settings. The
+   palette is a brown-tabby coat — warm near-black browns — with the amber of a
+   maine coon's eyes as the accent, and cream text for a ~13:1 contrast ratio
+   against the background (higher than either of the other two themes).
+
+   The decoration is deliberately confined to the app's *chrome*: paw prints on
+   the sidebar, an eye-glow along the top, a cat watermark on the empty-state
+   screen. Nothing patterned is ever laid behind running text — the editor,
+   reading view and every panel keep a flat background, so a long writing
+   session is exactly as comfortable as in the plain themes. Each decorative
+   layer is also `pointer-events: none` and sits at a negative z-index, so it
+   cannot intercept a click. */
+:root[data-theme='cat'] {
+  --bg: #1d1511;
+  --bg-alt: #261c16;
+  --bg-sidebar: #16100c;
+  --bg-elevated: #2e221a;
+  --border: #403024;
+  --text: #f6e8d8;
+  --text-muted: #b09880;
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
+  /* Amber is bright: white text on it would be ~2:1. Dark coat brown instead. */
+  --on-accent: #241509;
+  --danger: #ef5350;
+  --row-hover: #33241b;
+  --row-selected: #4a3016;
+  --shadow: rgba(0, 0, 0, 0.6);
+  --graph-edge: #7d6650;
+  --graph-edge-active: #f59e0b;
+  --scrollbar-thumb: #4b3828;
+  --scrollbar-thumb-hover: #6b4e37;
+  color-scheme: dark;
+  /* The cat itself, used as the empty-state watermark. A real asset rather
+     than a data URI: it is detailed enough that inlining it would bloat every
+     stylesheet download for the two themes that never show it. */
+  --cat-face: url('/public/images/cat-theme-face.svg');
+  --cat-ico-user: url('/public/images/cat-icon-user.svg');
+  --cat-ico-search: url('/public/images/cat-icon-search.svg');
+  --cat-running: url('/public/images/cat-running.svg');
+  --cat-ico-paw: url('/public/images/cat-icon-paw.svg');
+  /* Tiled paw prints, drawn in the accent at very low alpha. */
+  --cat-paws: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23f59e0b'%3E%3Cg transform='translate(18 20) rotate(-18)'%3E%3Cellipse cx='16' cy='24' rx='11' ry='9'/%3E%3Cellipse cx='4' cy='10' rx='4' ry='5'/%3E%3Cellipse cx='13' cy='5' rx='4' ry='5'/%3E%3Cellipse cx='22' cy='6' rx='4' ry='5'/%3E%3Cellipse cx='29' cy='13' rx='4' ry='5'/%3E%3C/g%3E%3Cg transform='translate(86 92) rotate(14)'%3E%3Cellipse cx='16' cy='24' rx='11' ry='9'/%3E%3Cellipse cx='4' cy='10' rx='4' ry='5'/%3E%3Cellipse cx='13' cy='5' rx='4' ry='5'/%3E%3Cellipse cx='22' cy='6' rx='4' ry='5'/%3E%3Cellipse cx='29' cy='13' rx='4' ry='5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-contrast='high'][data-theme='cat'] {
+  --text: #fffaf3;
+  --text-muted: #dcc7ae;
+  --border: #6d5440;
+  --scrollbar-thumb: #8a6a4c;
+  --scrollbar-thumb-hover: #a98a66;
+}
+
+/* Paw prints across the file sidebar. ::before so the tree scrolls over a
+   fixed pattern instead of dragging it along.
+   The pseudo-element needs a positioned ancestor, but the sidebar is only
+   static on desktop — below 800px it is the slide-out drawer and already
+   `position: absolute`. Setting `position: relative` unconditionally here would
+   out-specify that media-query rule and break the drawer, so it is scoped to
+   the desktop layout. */
+@media (min-width: 801px) {
+  :root[data-theme='cat'] .sidebar { position: relative; }
+}
+:root[data-theme='cat'] .sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--cat-paws);
+  background-size: 140px 140px;
+  opacity: 0.07;
+  pointer-events: none;
+  z-index: 0;
+}
+:root[data-theme='cat'] .sidebar > * { position: relative; z-index: 1; }
+
+/* A pair of amber eyes glowing out of the dark along the top bar. Painted on
+   the bar itself rather than on `body`: the bar carries its own background, so
+   a glow layered behind the page would simply be covered by it. */
+:root[data-theme='cat'] .topbar { position: relative; overflow: hidden; }
+:root[data-theme='cat'] .topbar::after {
+  content: '';
+  position: absolute;
+  top: -58px;
+  left: 50%;
+  width: min(680px, 150vw);
+  height: 150px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(circle at 36% 62%, rgba(245, 158, 11, 0.55) 0%, rgba(245, 158, 11, 0) 44%),
+    radial-gradient(circle at 64% 62%, rgba(245, 158, 11, 0.55) 0%, rgba(245, 158, 11, 0) 44%);
+  filter: blur(22px);
+  pointer-events: none;
+}
+/* Keep the bar's own controls above the glow. */
+:root[data-theme='cat'] .topbar > * { position: relative; z-index: 1; }
+
+/* The empty-state screen gets the cat itself, watermarked behind the text. */
+:root[data-theme='cat'] .welcome {
+  position: relative;
+  padding-top: 230px;
+}
+:root[data-theme='cat'] .welcome::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  /* Matches the artwork's 154:166 aspect so `contain` leaves no side gap. */
+  width: 195px;
+  height: 210px;
+  transform: translateX(-50%);
+  background: var(--cat-face) center / contain no-repeat;
+  opacity: 0.92;
+  pointer-events: none;
+}
+:root[data-theme='cat'] .welcome h2 .bi { color: var(--accent); }
+
+/* Cat glyphs in place of two Bootstrap Icons.
+   The swap happens on the icon's own ::before — the element the icon font
+   already positions — so the vendor's `vertical-align: -.125em` and `line-height`
+   still apply and the glyph stays on the same baseline as every neighbouring
+   icon. Painted with a mask in `currentColor` rather than as a background
+   image, so the icons keep inheriting hover, active and accent-filled states
+   exactly like the font glyphs they replace. */
+:root[data-theme='cat'] .brand .bi-journal-text::before,
+:root[data-theme='cat'] .bi-person-circle::before,
+:root[data-theme='cat'] .bi-search::before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+:root[data-theme='cat'] .bi-person-circle::before {
+  -webkit-mask-image: var(--cat-ico-user);
+  mask-image: var(--cat-ico-user);
+}
+:root[data-theme='cat'] .bi-search::before {
+  -webkit-mask-image: var(--cat-ico-search);
+  mask-image: var(--cat-ico-search);
+}
+/* The wordmark gets a paw print instead of a notebook. Scoped to .brand so the
+   journal icon keeps its meaning everywhere else it is used. */
+:root[data-theme='cat'] .brand .bi-journal-text::before {
+  -webkit-mask-image: var(--cat-ico-paw);
+  mask-image: var(--cat-ico-paw);
+}
+
+/* Waiting is a cat sprinting on the spot instead of a rotating ring. The
+   border-spinner is reset to nothing and the animated SVG takes over; it keeps
+   the same box so no layout shifts between themes. The artwork is already drawn
+   in the accent amber, and it carries its own reduced-motion guard. */
+:root[data-theme='cat'] .spinner,
+:root[data-theme='cat'] .search-spinner {
+  border: none;
+  border-radius: 0;
+  animation: none;
+  background: var(--cat-running) center / contain no-repeat;
+}
+/* 64:44 artwork, sized to match the ring each one replaces. */
+:root[data-theme='cat'] .spinner { width: 50px; height: 34px; }
+:root[data-theme='cat'] .search-spinner { width: 23px; height: 16px; }
+
+/* ---------- landing page: the mascot ----------
+   Hidden by default so the light and dark themes keep the plain, businesslike
+   hero; the cat only turns up in her own theme. */
+.hero-cat,
+.hero-cat-line { display: none; }
+
+:root[data-theme='cat'] .hero-cat {
+  display: block;
+  /* Scales with the viewport instead of stepping at a breakpoint, so she is a
+     sensible size on a phone and on a 4K display alike. */
+  width: clamp(104px, 17vw, 184px);
+  height: auto;
+  margin: 0 auto 10px;
+  filter: drop-shadow(0 10px 26px rgba(245, 158, 11, 0.28));
+  transition: transform 0.25s ease;
+}
+/* She notices the pointer. Touch devices simply never trigger it. */
+:root[data-theme='cat'] .hero-cat:hover {
+  transform: translateY(-4px) rotate(-2deg) scale(1.04);
+}
+:root[data-theme='cat'] .hero-cat-line {
+  display: block;
+  max-width: 580px;
+  margin: 0 auto 20px;
+  font-size: clamp(13px, 2.2vw, 15px);
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--accent);
+  opacity: 0.92;
+}
+
+/* Paw prints wandering slowly up through the hero. Purely decorative: it sits
+   behind the content, ignores pointer events, and is removed entirely for
+   anyone who asked for reduced motion. */
+:root[data-theme='cat'] .hero { position: relative; overflow: hidden; }
+:root[data-theme='cat'] .hero::before {
+  content: '';
+  position: absolute;
+  inset: -140px 0 -140px 0;
+  background-image: var(--cat-paws);
+  background-size: 140px 140px;
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 0;
+  animation: cat-paws-walk 48s linear infinite;
+}
+:root[data-theme='cat'] .hero > * { position: relative; z-index: 1; }
+@keyframes cat-paws-walk {
+  from { background-position: 0 0; }
+  to { background-position: 70px -280px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='cat'] .hero::before { animation: none; }
+  :root[data-theme='cat'] .hero-cat { transition: none; }
+  :root[data-theme='cat'] .hero-cat:hover { transform: none; }
+}
+
+/* Tabs and the active tree row get a faint amber edge-glow, so the "which file
+   am I in" cue reads as part of the theme rather than a flat highlight. */
+:root[data-theme='cat'] .tab.active {
+  box-shadow: 0 -2px 10px -4px var(--accent);
+}
+:root[data-theme='cat'] .tree-row.tab-active {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+/* On a phone (or a short landscape window) the watermark would push the
+   welcome text off-screen, so scale it down with the viewport. */
+@media (max-width: 800px), (max-height: 620px) {
+  :root[data-theme='cat'] .welcome { padding-top: 148px; }
+  :root[data-theme='cat'] .welcome::before { width: 122px; height: 132px; }
+}
+/* Respect a reduced-motion/!transparency preference by dropping the blurred
+   glow, which is the only showy part of the theme. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='cat'] .topbar::after { display: none; }
+}
+
+/* ---------- scrollbars, in every engine ----------------------------------
+   Only the tab strip used to be styled, and only through the WebKit
+   pseudo-elements, so every other scroll area fell back to the browser's own
+   scrollbar — which Firefox draws in its default chrome, light and chunky,
+   against our dark panes. Both mechanisms are now declared side by side:
+   Firefox reads the standard `scrollbar-width` / `scrollbar-color` (inherited
+   from :root, so it reaches every scroll container), Chromium and WebKit read
+   the ::-webkit-scrollbar pseudo-elements. The colours come from the same
+   per-theme tokens, so the two engines land on the same look.
+
+   More specific rules further down still win: the tab strip keeps its slimmer
+   bar, and the places that deliberately hide the scrollbar on touch layouts
+   already pair `scrollbar-width: none` with `::-webkit-scrollbar{display:none}`. */
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  /* The transparent border + padding-box clip is what makes a 10px-wide
+     scrollbar render as a ~6px thumb with breathing room, matching the weight
+     of Firefox's `thin`. */
+  background: var(--scrollbar-thumb);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 6px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-corner { background: transparent; }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -50,11 +342,15 @@ body {
   --text: #ffffff;
   --text-muted: #c4c8d0;
   --border: #5a5a5a;
+  --scrollbar-thumb: #8a8a8a;
+  --scrollbar-thumb-hover: #a5a5a5;
 }
 :root[data-contrast='high'][data-theme='light'] {
   --text: #000000;
   --text-muted: #444b54;
   --border: #9aa1ad;
+  --scrollbar-thumb: #8d939c;
+  --scrollbar-thumb-hover: #6f757e;
 }
 
 button { font: inherit; cursor: pointer; }
@@ -281,7 +577,7 @@ a { color: var(--accent); }
   width: 100%;
   padding: 10px 14px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: none;
   border-radius: 8px;
   font-weight: 600;
@@ -427,7 +723,7 @@ a { color: var(--accent); }
   align-items: center;
   justify-content: center;
   font-size: 16px;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
   border: none;
   border-radius: 8px;
@@ -468,7 +764,7 @@ a { color: var(--accent); }
 .search-chip:hover { border-color: var(--accent); }
 /* Active = this folder is excluded from the search. */
 .search-chip.active {
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
   border-color: var(--accent);
 }
@@ -604,13 +900,50 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
   flex-direction: column;
   gap: 5px;
 }
+/* The group heading is a disclosure button: 14 action buttons stacked open at
+   once made the sidebar the busiest thing on screen, so each group can be
+   folded away and the choice is remembered (per browser, and through the vault
+   so it follows the user to other devices). */
 .tool-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
-  padding: 0 2px;
+  padding: 3px 2px;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  text-align: left;
+  cursor: pointer;
+}
+.tool-group-title:hover { background: var(--row-hover); color: var(--text); }
+.tool-group-title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tool-group-caret {
+  font-size: 11px;
+  transition: transform 0.16s ease;
+}
+/* Count of what is hidden, so a folded group still says how much is in it. */
+.tool-group-count {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.tool-group.collapsed .tool-group-caret { transform: rotate(-90deg); }
+.tool-group.collapsed .tool-group-btns { display: none; }
+.tool-group.collapsed .tool-group-count { opacity: 0.75; }
+@media (prefers-reduced-motion: reduce) {
+  .tool-group-caret, .tool-group-count { transition: none; }
 }
 .tool-group-btns {
   display: flex;
@@ -791,7 +1124,14 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
 }
 .tabbar[hidden] { display: none; }
 .tabbar::-webkit-scrollbar { height: 6px; }
-.tabbar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+/* The app-wide thumb carries a 2px transparent border for breathing room; on a
+   6px bar that would leave a 2px sliver, so this one opts out of it. */
+.tabbar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  background-clip: border-box;
+  border: none;
+  border-radius: 3px;
+}
 .tab-count {
   display: inline-flex;
   align-items: center;
@@ -1300,7 +1640,7 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
   max-width: 220px;
   padding: 6px 12px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: none;
   border-radius: 999px;
   font-size: 13px;
@@ -1789,6 +2129,7 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
     /* A DEFINITE height (not auto) so the grid tracks bound the body and it
        scrolls internally — and so the window keeps a constant size whichever
        section is open (no jump between short/tall panes). */
+    height: min(760px, calc(100vh - 48px));
     height: min(760px, calc(100dvh - 48px));
     border-radius: 14px;
   }
@@ -1868,8 +2209,8 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
 .settings-nav-item[hidden] { display: none; }
 .settings-nav-item .bi { color: var(--text-muted); font-size: 16px; flex: none; }
 .settings-nav-item:hover { background: var(--bg-elevated); }
-.settings-nav-item.active { background: var(--accent); color: #fff; }
-.settings-nav-item.active .bi { color: #fff; }
+.settings-nav-item.active { background: var(--accent); color: var(--on-accent); }
+.settings-nav-item.active .bi { color: var(--on-accent); }
 .settings-version {
   margin: 12px 0 0;
   padding-top: 10px;
@@ -2040,8 +2381,11 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
   font-size: 13px;
   cursor: pointer;
 }
+/* Matches the optical size/baseline of the Bootstrap `.bi` icons in the two
+   sibling buttons, so the three options line up. */
+.theme-cat-icon { flex: none; display: block; }
 .theme-opt:hover { border-color: var(--accent); }
-.theme-opt.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.theme-opt.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
 .settings-no-results {
   display: none;
@@ -2604,7 +2948,7 @@ pre.hljs code { background: transparent; padding: 0; }
   border: 1px solid var(--accent);
   border-radius: 6px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -2788,7 +3132,7 @@ pre.hljs.has-copy:hover .code-copy,
   justify-content: center;
   font-size: 11px;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
   border-radius: 9px;
 }
@@ -3321,7 +3665,7 @@ pre.hljs.has-copy:hover .code-copy,
 .chat-msg.out .chat-bubble {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .chat-text {
   white-space: pre-wrap;
@@ -3390,7 +3734,7 @@ pre.hljs.has-copy:hover .code-copy,
 .chat-send {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .chat-icon-btn:hover {
   background: var(--row-hover);

@@ -3704,6 +3704,23 @@ function saveVaultSettingsSoon() {
   );
 }
 
+// A debounced write is lost if the tab goes away inside the 800ms window —
+// turn an e-book page and immediately reload, and the position never reached
+// storage. `pagehide` and the hidden `visibilitychange` are the two events that
+// still fire reliably when a tab is closed, reloaded or backgrounded (mobile
+// Safari in particular never guarantees `beforeunload`), so flush there.
+(function flushSettingsBeforeLeaving() {
+  const flushNow = () => {
+    if (!settingsSaveTimer) return; // nothing pending
+    clearTimeout(settingsSaveTimer);
+    flushVaultSettings().catch(() => {});
+  };
+  window.addEventListener('pagehide', flushNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushNow();
+  });
+})();
+
 /** Current daily-note folder (normalized), from settings or the default. */
 function getDailyNotePath() {
   const raw = vaultSettings && vaultSettings.dailyNotePath;
@@ -3748,7 +3765,8 @@ async function syncSettingsFromVault() {
     return;
   }
   const p = (cfg && cfg.prefs) || {};
-  if (p.theme === 'light' || p.theme === 'dark') applyTheme(p.theme);
+  if (WOUiState.isTheme(p.theme)) applyTheme(p.theme);
+  syncToolGroups(p.toolGroups);
   if (Number.isFinite(p.fontSize)) applyFontSize(p.fontSize);
   if (p.contrast === 'high' || p.contrast === 'normal') applyContrast(p.contrast);
   if (
@@ -4834,6 +4852,7 @@ document.addEventListener('keydown', (e) => {
 
 /* Theme is chosen in Account settings (the old topbar toggle moved there). */
 function applyTheme(next) {
+  next = WOUiState.normalizeTheme(next);
   document.documentElement.setAttribute('data-theme', next);
   try {
     localStorage.setItem('wo-theme', next);
@@ -4981,6 +5000,103 @@ $('#sidebar-backdrop').addEventListener('click', () => toggleSidebar(false));
 })();
 
 /* ---------- resizable / collapsible actions (button) area ---------- */
+/* ---------- collapsible sidebar action groups ---------- */
+
+/*
+ * Create / View / Manage held 14 buttons open at once, which made the sidebar
+ * the busiest thing on screen before the user had done anything. Each group is
+ * now a disclosure: Create stays open (it is what people reach for most),
+ * View and Manage start folded, and a folded group shows how many actions are
+ * inside so nothing feels lost. The choice is remembered per browser and
+ * mirrored into the vault prefs, so it follows the user to other devices.
+ */
+const TOOL_GROUPS_KEY = 'wo-tool-groups';
+// Groups that start folded for someone who has never touched them.
+const TOOL_GROUPS_DEFAULT_COLLAPSED = ['view', 'manage'];
+
+/** Collapsed-state map, preferring this device's cache over the vault copy. */
+function readToolGroupState() {
+  let local = null;
+  try {
+    local = JSON.parse(localStorage.getItem(TOOL_GROUPS_KEY) || 'null');
+  } catch (e) {
+    local = null;
+  }
+  if (local && typeof local === 'object') return local;
+  const pref = getPref('toolGroups');
+  if (pref && typeof pref === 'object') return pref;
+  const initial = {};
+  for (const name of TOOL_GROUPS_DEFAULT_COLLAPSED) initial[name] = true;
+  return initial;
+}
+
+function writeToolGroupState(state) {
+  try {
+    localStorage.setItem(TOOL_GROUPS_KEY, JSON.stringify(state));
+  } catch (e) {
+    /* storage blocked — the vault copy below still carries it */
+  }
+  persistPref('toolGroups', state);
+}
+
+// Live collapsed-state map. Seeded from this device, then reconciled with the
+// vault copy once the settings file has been decrypted (see syncToolGroups).
+let toolGroupState = readToolGroupState();
+
+/** Paint one group's heading + body from the state map. */
+function applyToolGroup(btn, collapsed) {
+  const group = btn.closest('.tool-group');
+  if (!group) return;
+  group.classList.toggle('collapsed', collapsed);
+  btn.setAttribute('aria-expanded', String(!collapsed));
+  btn.setAttribute('title', t(collapsed ? 'group_show' : 'group_hide'));
+}
+
+/** Re-paint every group from `toolGroupState`. */
+function renderToolGroups() {
+  document.querySelectorAll('[data-group-toggle]').forEach((btn) => {
+    applyToolGroup(btn, toolGroupState[btn.getAttribute('data-group-toggle')] === true);
+  });
+}
+
+/**
+ * Adopt the layout saved on another device. Only applies when this browser has
+ * no choice of its own, so opening the app elsewhere never overrides what the
+ * user set up here.
+ */
+function syncToolGroups(pref) {
+  if (!pref || typeof pref !== 'object') return;
+  let hasLocal = false;
+  try {
+    hasLocal = !!localStorage.getItem(TOOL_GROUPS_KEY);
+  } catch (e) {
+    hasLocal = false;
+  }
+  if (hasLocal) return;
+  toolGroupState = pref;
+  renderToolGroups();
+}
+
+(function setupToolGroups() {
+  const toggles = document.querySelectorAll('[data-group-toggle]');
+  if (!toggles.length) return;
+  for (const btn of toggles) {
+    const group = btn.closest('.tool-group');
+    // Fill in the "how much is in here" badge once, from the real buttons.
+    const count = group ? group.querySelectorAll('.tool-group-btns button').length : 0;
+    const badge = btn.querySelector('.tool-group-count');
+    if (badge && count) badge.textContent = String(count);
+    btn.addEventListener('click', () => {
+      const name = btn.getAttribute('data-group-toggle');
+      const nowCollapsed = !btn.closest('.tool-group').classList.contains('collapsed');
+      toolGroupState[name] = nowCollapsed;
+      applyToolGroup(btn, nowCollapsed);
+      writeToolGroupState(toolGroupState);
+    });
+  }
+  renderToolGroups();
+})();
+
 (function setupToolsArea() {
   const sidebar = $('#sidebar');
   const tools = $('#sidebar-tools');
@@ -6283,15 +6399,16 @@ $('#reset-totp-overlay').addEventListener('click', (e) => {
 $('#rt-copy-secret').addEventListener('click', async () => {
   const secret = $('#rt-secret').textContent;
   if (!secret) return;
-  try {
-    await navigator.clipboard.writeText(secret);
-    const btn = $('#rt-copy-secret');
-    const original = btn.textContent;
-    btn.textContent = t('copied');
-    setTimeout(() => (btn.textContent = original), 1500);
-  } catch {
-    /* clipboard unavailable */
-  }
+  // Via copyText, which falls back to execCommand where the async clipboard
+  // API is unavailable (any non-secure context, e.g. a self-hosted instance
+  // reached over plain http on a LAN). Copying a 2FA secret must not fail
+  // silently there.
+  const ok = await copyText(secret);
+  if (!ok) return;
+  const btn = $('#rt-copy-secret');
+  const original = btn.textContent;
+  btn.textContent = t('copied');
+  setTimeout(() => (btn.textContent = original), 1500);
 });
 $('#plan-upgrade').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-plan]');

@@ -7,12 +7,42 @@
  *   - only one blocking dialog is visible (storage setup vs. re-login)
  *   - sync encryption can be switched off, defaulting to on, and which files
  *     a whole-vault conversion touches
+ *   - which theme names are valid (light / dark / cat)
  *
  * The decisions live in wo-ui-state.js so they are exercised here without a DOM;
  * app.js only reads geometry, moves nodes and toggles `hidden` from them.
  */
 
 const WOUiState = require('../public/js/wo-ui-state');
+
+describe('themes', () => {
+  it('ships light, dark and the cat theme', () => {
+    expect(WOUiState.THEMES).toEqual(['light', 'dark', 'cat']);
+  });
+
+  it('accepts every shipped theme', () => {
+    for (const theme of WOUiState.THEMES) {
+      expect(WOUiState.isTheme(theme)).toBe(true);
+      expect(WOUiState.normalizeTheme(theme)).toBe(theme);
+    }
+  });
+
+  it('rejects anything else', () => {
+    // An unknown value must never reach <html data-theme>: the page would then
+    // match no palette at all.
+    expect(WOUiState.isTheme('solarized')).toBe(false);
+    expect(WOUiState.isTheme(undefined)).toBe(false);
+    expect(WOUiState.isTheme(null)).toBe(false);
+    expect(WOUiState.normalizeTheme('solarized')).toBe('dark');
+    expect(WOUiState.normalizeTheme(undefined)).toBe('dark');
+  });
+
+  it('honours a valid fallback and ignores an invalid one', () => {
+    expect(WOUiState.normalizeTheme('nope', 'light')).toBe('light');
+    expect(WOUiState.normalizeTheme('nope', 'cat')).toBe('cat');
+    expect(WOUiState.normalizeTheme('nope', 'nonsense')).toBe('dark');
+  });
+});
 
 describe('scrollFraction / scrollTopForFraction', () => {
   it('reports the fraction of the scrollable range', () => {
@@ -299,5 +329,63 @@ describe('epubRelocation', () => {
   it('tracks normally for a book opened with no saved position', () => {
     const next = WOUiState.epubRelocation({ cfi: null, pending: false }, SAVED);
     expect(next).toEqual({ cfi: SAVED, pending: false, save: true });
+  });
+
+  describe('reports from a reader with no dimensions', () => {
+    it('ignores them even after the restore has settled', () => {
+      // The long-standing "always reopens at the start of the chapter" bug.
+      // Switching tabs hides the reader's pane; at 0x0 epub.js cannot paginate,
+      // so it reports the section start. Accepting that replaced the real page
+      // AND persisted it, so the wrong page came back on reload and on every
+      // other device.
+      const reading = { cfi: SAVED, pending: false };
+      const next = WOUiState.epubRelocation(reading, CHAPTER_START, {
+        laidOut: false,
+      });
+      expect(next.cfi).toBe(SAVED);
+      expect(next.save).toBe(false);
+    });
+
+    it('ignores them during a restore too', () => {
+      const next = WOUiState.epubRelocation(
+        { cfi: SAVED, pending: true },
+        CHAPTER_START,
+        { laidOut: false },
+      );
+      expect(next).toEqual({ cfi: SAVED, pending: true, save: false });
+    });
+
+    it('resumes tracking once the pane is laid out again', () => {
+      const turned = 'epubcfi(/6/14!/4/2/14,/1:0,/1:40)';
+      const next = WOUiState.epubRelocation(
+        { cfi: SAVED, pending: false },
+        turned,
+        {
+          laidOut: true,
+        },
+      );
+      expect(next).toEqual({ cfi: turned, pending: false, save: true });
+    });
+  });
+
+  it('accepts an equivalent CFI spelling as the completed restore', () => {
+    // epub.js can report the same spot spelled differently; string equality
+    // would leave the restore pending forever, so a comparator is injected.
+    const equivalent = 'epubcfi(/6/14!/4/2/10)';
+    const next = WOUiState.epubRelocation(
+      { cfi: SAVED, pending: true },
+      equivalent,
+      { laidOut: true, matches: () => true },
+    );
+    expect(next).toEqual({ cfi: SAVED, pending: false, save: false });
+  });
+
+  it('keeps waiting when the comparator says it is a different spot', () => {
+    const next = WOUiState.epubRelocation(
+      { cfi: SAVED, pending: true },
+      CHAPTER_START,
+      { laidOut: true, matches: () => false },
+    );
+    expect(next).toEqual({ cfi: SAVED, pending: true, save: false });
   });
 });

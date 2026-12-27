@@ -11,12 +11,15 @@
   (function () {
     try {
       var t = localStorage.getItem('wo-theme');
-      if (!t) {
-        t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      // Keep in step with WOUiState.THEMES — this has to run before any script
+      // is loaded, so the list cannot be imported here.
+      if (['light', 'dark', 'cat'].indexOf(t) < 0) {
+        // No choice made yet: use the operator's DEFAULT_THEME.
+        t = '<%= typeof defaultTheme !== "undefined" ? defaultTheme : "cat" %>';
       }
       document.documentElement.setAttribute('data-theme', t);
     } catch (e) {
-      document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.setAttribute('data-theme', 'cat');
     }
   })();
 </script>

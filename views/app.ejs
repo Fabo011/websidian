@@ -28,8 +28,13 @@
       </div>
       <div class="sidebar-tools" id="sidebar-tools">
         <div class="tool-group" data-group="create">
-          <span class="tool-group-title" data-i18n="group_create">Create</span>
-          <div class="tool-group-btns">
+          <button type="button" class="tool-group-title" data-group-toggle="create"
+                  aria-expanded="true" aria-controls="tool-group-create">
+            <i class="bi bi-chevron-down tool-group-caret" aria-hidden="true"></i>
+            <span data-i18n="group_create">Create</span>
+            <span class="tool-group-count" aria-hidden="true"></span>
+          </button>
+          <div class="tool-group-btns" id="tool-group-create">
             <button id="new-note" title="Create a new markdown note (optionally from a template)" data-i18n-attr="title:title_new_note"><i class="bi bi-file-earmark-plus"></i> <span data-i18n="tool_note">Note</span></button>
             <button id="new-daily" title="Create or open today's daily note" data-i18n-attr="title:title_new_daily"><i class="bi bi-calendar-day"></i> <span data-i18n="tool_daily">Daily note</span></button>
             <button id="new-file" title="Create a new Excalidraw drawing" data-i18n-attr="title:title_new_file"><i class="bi bi-pencil-square"></i> <span data-i18n="tool_file">Drawing</span></button>
@@ -42,16 +47,26 @@
           </div>
         </div>
         <div class="tool-group" data-group="view">
-          <span class="tool-group-title" data-i18n="group_view">View</span>
-          <div class="tool-group-btns">
+          <button type="button" class="tool-group-title" data-group-toggle="view"
+                  aria-expanded="true" aria-controls="tool-group-view">
+            <i class="bi bi-chevron-down tool-group-caret" aria-hidden="true"></i>
+            <span data-i18n="group_view">View</span>
+            <span class="tool-group-count" aria-hidden="true"></span>
+          </button>
+          <div class="tool-group-btns" id="tool-group-view">
             <button id="graph-btn" title="Open the wikilink graph" data-i18n-attr="title:title_graph"><i class="bi bi-diagram-3"></i> <span data-i18n="tool_graph">Graph</span></button>
             <button id="calendar-btn" title="Open the calendar of files by day" data-i18n-attr="title:title_calendar"><i class="bi bi-calendar3"></i> <span data-i18n="tool_calendar">Calendar</span></button>
             <button id="weblinks-btn" title="Open the web link manager" data-i18n-attr="title:title_weblinks"><i class="bi bi-link-45deg"></i> <span data-i18n="tool_weblinks">Web links</span></button>
           </div>
         </div>
         <div class="tool-group" data-group="manage">
-          <span class="tool-group-title" data-i18n="group_manage">Manage</span>
-          <div class="tool-group-btns">
+          <button type="button" class="tool-group-title" data-group-toggle="manage"
+                  aria-expanded="true" aria-controls="tool-group-manage">
+            <i class="bi bi-chevron-down tool-group-caret" aria-hidden="true"></i>
+            <span data-i18n="group_manage">Manage</span>
+            <span class="tool-group-count" aria-hidden="true"></span>
+          </button>
+          <div class="tool-group-btns" id="tool-group-manage">
             <button id="upload-btn" title="Upload files from your computer" data-i18n-attr="title:title_upload"><i class="bi bi-file-earmark-arrow-up"></i> <span data-i18n="tool_upload">Upload files</span></button>
             <button id="import-btn" title="Import folders or a whole vault (.zip)" data-i18n-attr="title:title_import"><i class="bi bi-folder-symlink"></i> <span data-i18n="tool_import">Import folder</span></button>
             <button id="export-btn" title="Download the whole vault as a .zip" data-i18n-attr="title:title_export"><i class="bi bi-download"></i> <span data-i18n="tool_export">Export</span></button>
@@ -626,6 +641,10 @@
               <div class="theme-switch" role="radiogroup" aria-label="Theme" data-i18n-attr="aria-label:theme">
                 <button type="button" class="theme-opt" data-theme-set="light"><i class="bi bi-sun"></i> <span data-i18n="theme_light">Light</span></button>
                 <button type="button" class="theme-opt" data-theme-set="dark"><i class="bi bi-moon-stars"></i> <span data-i18n="theme_dark">Dark</span></button>
+                <!-- Bootstrap Icons has no cat, so this one is inline and drawn
+                     in currentColor, which keeps it legible in both the resting
+                     and the active (accent-filled) state of the button. -->
+                <button type="button" class="theme-opt" data-theme-set="cat"><svg class="theme-cat-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3.1 1.3a.5.5 0 0 1 .75-.4l2.6 1.5a6.6 6.6 0 0 1 3.1 0l2.6-1.5a.5.5 0 0 1 .75.4l.15 3.07A5.7 5.7 0 0 1 14 8.3c0 3.2-2.6 5.4-6 5.4S2 11.5 2 8.3a5.7 5.7 0 0 1 .95-3.93Zm2.4 5.5a.85.85 0 1 0 0 1.7.85.85 0 0 0 0-1.7m5 0a.85.85 0 1 0 0 1.7.85.85 0 0 0 0-1.7M8 9.6a.6.6 0 0 0-.6.6c0 .2.12.37.3.5-.3.1-.5.27-.5.45 0 .28.36.5.8.5s.8-.22.8-.5c0-.18-.2-.35-.5-.45.18-.13.3-.3.3-.5a.6.6 0 0 0-.6-.6"/><path stroke="currentColor" stroke-width=".7" stroke-linecap="round" opacity=".75" d="M5.4 10.7 2.1 10m3.3 1.5-3 .9m8.2-1.7 3.3-.7m-3.3 2.2 3 .9"/></svg> <span data-i18n="theme_cat">Cat</span></button>
               </div>
             </div>
             <div class="settings-row">

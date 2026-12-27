@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="#000">
+  <title>Paw</title>
+  <!-- Used as a CSS mask, so only the alpha channel matters; style.css paints
+       it in currentColor. Four toes over a main pad, the proportions of a real
+       paw print rather than a circle-and-dots cluster. -->
+  <ellipse cx="8" cy="11.1" rx="4.1" ry="3.4"/>
+  <ellipse cx="3.3" cy="7.4" rx="1.7" ry="2.1" transform="rotate(-20 3.3 7.4)"/>
+  <ellipse cx="6.5" cy="4.6" rx="1.7" ry="2.2"/>
+  <ellipse cx="9.9" cy="4.7" rx="1.7" ry="2.2" transform="rotate(8 9.9 4.7)"/>
+  <ellipse cx="12.8" cy="7.6" rx="1.7" ry="2.1" transform="rotate(22 12.8 7.6)"/>
+</svg>
