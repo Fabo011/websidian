@@ -890,6 +890,16 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
   opacity: 0.65;
 }
 .tab .tab-close:hover { background: var(--border); opacity: 1; }
+/* Tabs are draggable into any position (pointer events in app.js). While a drag
+   is live the tab is dimmed and lifted so the drop target is obvious on both
+   desktop and touch; the tab keeps its normal click cursor otherwise. */
+.tab.tab-dragging {
+  cursor: grabbing;
+  opacity: 0.6;
+  background: var(--bg-alt);
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px var(--shadow);
+}
 
 /* Per-tab panes that persist live DOM (viewer / excalidraw) so switching tabs
    never rebuilds them — iframes/canvases stay mounted, inactive panes hidden. */
@@ -1564,6 +1574,14 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
 /* Opens on top of the account dashboard overlay, which shares z-index 100. */
 #change-password-overlay,
 #reset-totp-overlay { z-index: 110; }
+/* The bring-your-own-storage nudge is a *background* blocker: it must never
+   paint over a dialog the user has to answer (re-login/unlock, confirmations)
+   or over the settings window that completes the setup. app.js also hides it
+   outright while one of those is open (see applyStorageSetupGate); the lower
+   layer here is the second line of defence, and `inert` keeps a suspended
+   overlay out of focus and pointer handling. */
+#storage-setup-overlay { z-index: 95; }
+#storage-setup-overlay[inert] { pointer-events: none; }
 .modal {
   width: 100%;
   max-width: 420px;

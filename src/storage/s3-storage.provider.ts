@@ -13,6 +13,7 @@ import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { Readable } from 'stream';
 import { S3Config } from '../config/configuration';
 import { guardedHttpAgent, guardedHttpsAgent } from '../common/ssrf-guard';
+import { mapStorageError } from '../common/storage-error';
 import {
   StorageEntry,
   StorageFile,
@@ -519,13 +520,10 @@ export class S3StorageProvider implements StorageProvider {
 
   private mapNotFound(err: unknown): Error {
     const name = (err as { name?: string })?.name;
-    const status = (err as { $metadata?: { httpStatusCode?: number } })
-      ?.$metadata?.httpStatusCode;
-    if (name === 'NoSuchKey' || name === 'NotFound' || status === 404) {
+    if (name === 'NoSuchKey' || name === 'NotFound') {
       return new NotFoundException('File or folder not found.');
     }
-    this.logger.error(`S3 operation failed: ${String(err)}`);
-    return err as Error;
+    return mapStorageError(err, (msg) => this.logger.error(msg), 'S3');
   }
 
   /** Run an async mapper over items with bounded concurrency. */

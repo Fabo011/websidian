@@ -180,6 +180,83 @@ const debounce = (fn, ms) => {
   };
 };
 
+/* ---------- one blocking dialog at a time ---------- */
+
+/*
+ * The bring-your-own-storage nudge (#storage-setup-overlay) is rendered as soon
+ * as the account has no provider connected, and it is modal. A re-login /
+ * unlock prompt (#modal-overlay) can appear at any moment on top of it — the
+ * vault key lives only in the tab, so a reload or an expired session asks for
+ * the password again. Both overlays sit at the same z-index and the nudge comes
+ * later in the DOM, so it painted *over* the password prompt: two dialogs, two
+ * focus targets, and an auth + setup flow the user could not complete.
+ *
+ * Rule: only one blocking dialog is visible and interactive. The nudge yields
+ * to anything the user must answer first and comes back afterwards; if the user
+ * had already moved on into the setup UI itself, that step is restored instead.
+ */
+const storageSetup = {
+  // Whether storage still needs connecting (the overlay only exists then).
+  pending: !!document.getElementById('storage-setup-overlay'),
+  // The user clicked "Set up storage": the nudge is done, the dashboard pane is
+  // now the step to come back to.
+  inSetupUi: false,
+};
+
+/** Show/hide the storage nudge according to what else is on screen. */
+function applyStorageSetupGate() {
+  const overlay = document.getElementById('storage-setup-overlay');
+  if (!overlay) return;
+  const dashboard = document.getElementById('dashboard-overlay');
+  const modal = document.getElementById('modal-overlay');
+  const visible = WOUiState.storageSetupVisible({
+    pending: storageSetup.pending,
+    dismissed: storageSetup.inSetupUi,
+    modalOpen: !!modal && !modal.hidden,
+    dashboardOpen: !!dashboard && !dashboard.hidden,
+  });
+  overlay.hidden = !visible;
+  // Belt and braces: a suspended overlay must not take focus or clicks even if
+  // something else leaves it painted.
+  overlay.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  if (visible) overlay.removeAttribute('inert');
+  else overlay.setAttribute('inert', '');
+}
+
+/**
+ * Re-enter the storage setup flow at the step the user was on. Called after a
+ * blocking dialog (re-login, confirm) closes: if they had already opened the
+ * setup UI, reopen it on the storage pane; otherwise the nudge is enough.
+ */
+function resumeStorageSetup() {
+  if (!storageSetup.pending) return;
+  const modal = document.getElementById('modal-overlay');
+  if (modal && !modal.hidden) {
+    // Another dialog took over in the meantime (or the user cancelled straight
+    // into a new one): stay suspended behind it.
+    applyStorageSetupGate();
+    return;
+  }
+  const dashboard = document.getElementById('dashboard-overlay');
+  if (storageSetup.inSetupUi && dashboard && dashboard.hidden) {
+    openStorageSetupUi();
+    return;
+  }
+  applyStorageSetupGate();
+}
+
+/** Open the dashboard on the storage-provider section. */
+function openStorageSetupUi() {
+  storageSetup.inSetupUi = true;
+  applyStorageSetupGate();
+  openDashboard();
+  showSettingsPane('storage');
+  setTimeout(() => {
+    const s = document.getElementById('storage-provider-section');
+    if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 120);
+}
+
 /* ---------- styled modal dialogs (replace native prompt/confirm) ---------- */
 
 let modalActive = null; // { resolve, isPrompt }
@@ -189,6 +266,13 @@ function closeModal(result) {
   overlay.hidden = true;
   const pending = modalActive;
   modalActive = null;
+  // The nudge was suspended while this dialog was up; bring the user back to
+  // wherever they were in the storage setup flow. Deferred by a tick because
+  // openModal() closes the previous dialog before opening the next one, and
+  // resuming synchronously there would put the setup UI on top of the dialog
+  // that is about to appear (the dashboard shares z-index 100 with it and sits
+  // later in the DOM). One tick later the gate sees the settled state.
+  setTimeout(resumeStorageSetup, 0);
   if (pending) pending.resolve(result);
 }
 
@@ -226,6 +310,8 @@ function openModal({ title, message, isPrompt, value, placeholder, okText, cance
     ok.classList.toggle('btn-danger', !!danger);
 
     $('#modal-overlay').hidden = false;
+    // Suspend the storage-setup nudge: only one blocking dialog at a time.
+    applyStorageSetupGate();
 
     if (isPrompt) {
       setTimeout(() => {
@@ -395,8 +481,42 @@ async function promptUnlock() {
   }
 }
 
+/*
+ * Sync encryption mode.
+ *
+ * By default every file leaves the browser as ciphertext, so the storage
+ * provider only ever holds opaque blobs. Some users need the opposite: a vault
+ * they can also open with other tools, or files their provider's own apps can
+ * read. The switch in Settings -> File storage flips *new writes* to plaintext;
+ * reads stay tolerant of both (decryptB64ToTextMaybe / decryptBytesMaybe pass
+ * plaintext straight through), so existing encrypted files keep working and the
+ * mode can be changed back at any time. Default is encrypted, and an unreadable
+ * or missing preference also means encrypted.
+ */
+
+/** Whether new writes must be encrypted (the default). */
+function syncEncryptionOn() {
+  return WOUiState.syncEncryptionEnabled(getPref('encryptSync'));
+}
+
 /** Encrypt note text to the base64 ciphertext the file API expects. */
 async function encryptContent(text) {
+  if (!syncEncryptionOn()) {
+    // Plaintext mode: the API still carries base64 bytes, they are just not
+    // sealed. `decryptContent` reads these back unchanged.
+    return window.WOCrypto.bytesToB64(
+      new TextEncoder().encode(text || ''),
+    );
+  }
+  return sealContent(text);
+}
+
+/**
+ * Always-encrypted variant, for app metadata (`.websidian/settings.json`) that
+ * holds cross-device preferences and reading positions rather than user files.
+ * It is never part of what the user asked to sync in the clear.
+ */
+async function sealContent(text) {
   const key = await ensureVaultKey();
   return window.WOCrypto.encryptTextToB64(key, text || '');
 }
@@ -412,6 +532,8 @@ async function decryptContent(b64) {
 
 /** Encrypt raw file bytes into a Blob of ciphertext for upload. */
 async function encryptFileBlob(file) {
+  // Plaintext mode: upload the file exactly as it is on disk.
+  if (!syncEncryptionOn()) return file;
   const key = await ensureVaultKey();
   const bytes = new Uint8Array(await file.arrayBuffer());
   const ct = await window.WOCrypto.encryptBytes(key, bytes);
@@ -824,6 +946,8 @@ async function uploadDataTransfer(dt, targetDir) {
       entries: entries.map((en) => ({ file: en.file, relativePath: en.path })),
       baseDir: targetDir,
       getKey: ensureVaultKey,
+      // Honour the vault's sync encryption mode (default: encrypted).
+      encrypt: syncEncryptionOn(),
       t,
       onFileComplete: refreshTreeSoon,
       onComplete: () => {
@@ -1236,6 +1360,9 @@ function renderTabbar() {
 
     el.addEventListener('click', (e) => {
       if (e.target.closest('.tab-close')) return;
+      // A drag that just ended lands a click on the tab it was dropped on;
+      // swallow it so reordering never also switches tabs.
+      if (tabDragSuppressClick) return;
       activateTab(tab.id);
     });
     // Middle-click closes the tab, like a browser.
@@ -1245,6 +1372,7 @@ function renderTabbar() {
         closeTab(tab.id);
       }
     });
+    el.addEventListener('pointerdown', (e) => onTabPointerDown(e, el));
     close.addEventListener('click', (e) => {
       e.stopPropagation();
       closeTab(tab.id);
@@ -1252,6 +1380,158 @@ function renderTabbar() {
     bar.appendChild(el);
   }
   persistTabs();
+}
+
+/* ---------- reordering tabs ---------- */
+
+/*
+ * Open tabs can be dragged into any position, like a browser tab strip. One
+ * pointer-event implementation covers mouse, pen and touch: a mouse drag starts
+ * as soon as the pointer moves past a small threshold, a touch drag after a
+ * long press (so a normal tap still activates the tab and the tab strip can
+ * still be scrolled with a swipe on narrow screens).
+ *
+ * While dragging, only the DOM is reordered — `TABS.list` is rewritten once on
+ * drop and the bar is re-rendered from it, which also persists the new order
+ * (renderTabbar -> persistTabs), so a reload restores the tabs in the order the
+ * user arranged them.
+ */
+const TAB_DRAG_THRESHOLD_PX = 4;
+const TAB_DRAG_LONG_PRESS_MS = 350;
+
+let tabDrag = null;
+let tabDragSuppressClick = false;
+
+function onTabPointerDown(e, el) {
+  if (e.button != null && e.button > 0) return; // right/middle handled elsewhere
+  if (e.target.closest('.tab-close')) return;
+  if (TABS.list.length < 2) return; // nothing to reorder
+  if (tabDrag) return; // a second finger must not hijack the gesture in flight
+  const bar = $('#tabbar');
+  tabDrag = {
+    el,
+    bar,
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    active: false,
+    // Touch needs a long press before it becomes a drag; a mouse/pen drag may
+    // start on the first few pixels of movement.
+    longPress:
+      e.pointerType === 'touch'
+        ? setTimeout(() => startTabDrag(), TAB_DRAG_LONG_PRESS_MS)
+        : null,
+    touch: e.pointerType === 'touch',
+  };
+  window.addEventListener('pointermove', onTabPointerMove);
+  window.addEventListener('pointerup', onTabPointerUp);
+  window.addEventListener('pointercancel', onTabPointerUp);
+}
+
+function startTabDrag() {
+  if (!tabDrag || tabDrag.active) return;
+  tabDrag.active = true;
+  tabDrag.el.classList.add('tab-dragging');
+  // Stop the tab strip from scrolling (or the page from panning) under the
+  // finger now that the gesture is a drag.
+  tabDrag.prevTouchAction = tabDrag.bar.style.touchAction;
+  tabDrag.bar.style.touchAction = 'none';
+  try {
+    tabDrag.el.setPointerCapture(tabDrag.pointerId);
+  } catch (e) {
+    /* capture is an optimisation; window listeners already cover the gesture */
+  }
+}
+
+function onTabPointerMove(e) {
+  if (!tabDrag || e.pointerId !== tabDrag.pointerId) return;
+  if (!tabDrag.active) {
+    // Before the threshold a touch gesture is still a tap/scroll: only a
+    // mouse/pen may promote it to a drag here.
+    if (tabDrag.touch) {
+      if (Math.abs(e.clientX - tabDrag.startX) > TAB_DRAG_THRESHOLD_PX) {
+        endTabDrag(false); // finger moved before the long press — let it scroll
+      }
+      return;
+    }
+    if (Math.abs(e.clientX - tabDrag.startX) <= TAB_DRAG_THRESHOLD_PX) return;
+    startTabDrag();
+  }
+  e.preventDefault();
+  const tabs = Array.from(tabDrag.bar.querySelectorAll('.tab'));
+  const from = tabs.indexOf(tabDrag.el);
+  if (from < 0) return;
+  const mids = tabs.map((t) => {
+    const r = t.getBoundingClientRect();
+    return r.left + r.width / 2;
+  });
+  const to = WOUiState.tabDropIndex(mids, e.clientX, from);
+  if (to === from) return;
+  const ref = tabs[to];
+  if (to > from) ref.after(tabDrag.el);
+  else ref.before(tabDrag.el);
+}
+
+function onTabPointerUp(e) {
+  if (!tabDrag || (e && e.pointerId !== tabDrag.pointerId)) return;
+  endTabDrag(tabDrag.active);
+}
+
+/** Tear the gesture down; `commit` applies the dropped order to TABS.list. */
+function endTabDrag(commit) {
+  if (!tabDrag) return;
+  const drag = tabDrag;
+  tabDrag = null;
+  if (drag.longPress) clearTimeout(drag.longPress);
+  window.removeEventListener('pointermove', onTabPointerMove);
+  window.removeEventListener('pointerup', onTabPointerUp);
+  window.removeEventListener('pointercancel', onTabPointerUp);
+  drag.el.classList.remove('tab-dragging');
+  if (drag.active) {
+    drag.bar.style.touchAction = drag.prevTouchAction || '';
+    try {
+      drag.el.releasePointerCapture(drag.pointerId);
+    } catch (e) {
+      /* already released */
+    }
+  }
+  if (!commit) return;
+  // The click that follows the drop must not also switch tabs.
+  tabDragSuppressClick = true;
+  setTimeout(() => {
+    tabDragSuppressClick = false;
+  }, 0);
+  applyTabOrderFromDom(drag.bar);
+}
+
+/** Rewrite TABS.list from the current DOM order of the tab strip. */
+function applyTabOrderFromDom(bar) {
+  const ids = Array.from(bar.querySelectorAll('.tab')).map(
+    (el) => el.dataset.tabId,
+  );
+  const ordered = [];
+  for (const id of ids) {
+    const tab = TABS.list.find((tb) => String(tb.id) === String(id));
+    if (tab) ordered.push(tab);
+  }
+  // Keep anything the DOM did not account for (defensive: never lose a tab).
+  for (const tab of TABS.list) if (!ordered.includes(tab)) ordered.push(tab);
+  TABS.list = ordered;
+  renderTabbar();
+}
+
+/**
+ * Keyboard reordering: moves the active tab one slot (see the keydown handler
+ * for the binding). Gives the feature a non-pointer path, so it is usable on a
+ * keyboard-only setup where a drag is not an option.
+ */
+function moveActiveTab(delta) {
+  const from = TABS.list.findIndex((tb) => tb.id === TABS.activeId);
+  if (from < 0) return false;
+  const to = from + delta;
+  if (to < 0 || to >= TABS.list.length) return false;
+  WOUiState.moveItem(TABS.list, from, to);
+  renderTabbar();
+  return true;
 }
 
 // Highlight tree rows that are open as tabs, and the active one.
@@ -1508,7 +1788,9 @@ function activateEditorTab(tab) {
   const isCode = CODE_EXTS.includes(tab.ext);
   // Markdown and code/config files offer a reading view; plain .txt has none.
   $('#toggle-preview').style.display = isMarkdown || isCode ? '' : 'none';
-  setViewMode(tab.viewing);
+  // The tab carries its own saved scrollTop (restored below), so the
+  // edit<->view carry-over must not also fire here.
+  setViewMode(tab.viewing, { syncScroll: false });
   const scroll = tab.scrollTop || 0;
   requestAnimationFrame(() => {
     (tab.viewing ? $('#preview') : editor).scrollTop = scroll;
@@ -1883,8 +2165,43 @@ $('#editor').addEventListener('input', () => {
   scheduleAutosave();
 });
 
-/** Switch the editor between edit mode (textarea) and reading mode (preview). */
-function setViewMode(viewing) {
+/**
+ * Put `pane` at `fraction` of its scrollable range once it has been laid out.
+ * The destination pane is `hidden` (and therefore has no geometry) until the
+ * switch happens, so the position can only be computed after a layout pass —
+ * and, for the reading view, after its markdown has been rendered. A second
+ * pass runs on the next frame because decoded images change the rendered
+ * height; it is skipped if the user already scrolled themselves.
+ */
+function applyScrollFraction(pane, fraction, afterRender) {
+  if (!pane || fraction == null) return;
+  const settle = () => {
+    pane.scrollTop = WOUiState.scrollTopForFraction(pane, fraction);
+    const placed = pane.scrollTop;
+    requestAnimationFrame(() => {
+      if (pane.scrollTop !== placed) return; // user took over — leave them be
+      pane.scrollTop = WOUiState.scrollTopForFraction(pane, fraction);
+    });
+  };
+  const run = () => requestAnimationFrame(settle);
+  if (afterRender && typeof afterRender.then === 'function') {
+    afterRender.then(run, run);
+  } else {
+    run();
+  }
+}
+
+/**
+ * Switch the editor between edit mode (textarea) and reading mode (preview).
+ *
+ * The two panes are independent scroll containers, so switching used to dump
+ * the user at whatever position the other pane happened to hold (usually the
+ * top). We carry the relative reading position across instead, so toggling in
+ * the middle of a note stays in the middle of the note. Callers that position
+ * the editor themselves afterwards (caret insertion, restoring a tab's own
+ * saved scrollTop) pass `{ syncScroll: false }` so the two don't fight.
+ */
+function setViewMode(viewing, opts) {
   const editor = $('#editor');
   const preview = $('#preview');
   const toggle = $('#toggle-preview');
@@ -1892,19 +2209,27 @@ function setViewMode(viewing) {
   const isMarkdown =
     state.current &&
     (state.current.ext === 'md' || state.current.ext === 'markdown');
+  const syncScroll = !(opts && opts.syncScroll === false);
+  const switching = state.viewing !== viewing;
+  const fraction =
+    syncScroll && switching
+      ? WOUiState.scrollFraction(state.viewing ? preview : editor)
+      : null;
   state.viewing = viewing;
   if (typeof closeWikiSuggest === 'function') closeWikiSuggest();
   if (viewing) {
     editor.hidden = true;
     preview.hidden = false;
     if (toolbar) toolbar.hidden = true;
-    renderPreviewNow();
+    const rendered = renderPreviewNow();
+    applyScrollFraction(preview, fraction, rendered);
     toggle.innerHTML = '<i class="bi bi-pencil"></i> <span class="btn-label">' + t('edit') + '</span>';
     toggle.title = t('title_toggle_view');
   } else {
     preview.hidden = true;
     editor.hidden = false;
     if (toolbar) toolbar.hidden = !isMarkdown;
+    applyScrollFraction(editor, fraction, null);
     toggle.innerHTML = '<i class="bi bi-eye"></i> <span class="btn-label">' + t('view') + '</span>';
     toggle.title = t('title_toggle_view');
   }
@@ -2032,7 +2357,7 @@ $('#toggle-preview').addEventListener('click', () => {
 /** Insert text at the editor caret, switching out of reading mode if needed. */
 function insertIntoEditor(text) {
   const editor = $('#editor');
-  if (state.viewing) setViewMode(false);
+  if (state.viewing) setViewMode(false, { syncScroll: false });
   const start = editor.selectionStart != null ? editor.selectionStart : editor.value.length;
   const end = editor.selectionEnd != null ? editor.selectionEnd : editor.value.length;
   const before = editor.value.slice(0, start);
@@ -2477,7 +2802,7 @@ function selectWikiSuggest(index) {
 
 /** Toolbar wikilink button: drop a `[[` at the caret and open the popup. */
 function startWikilink() {
-  if (state.viewing) setViewMode(false);
+  if (state.viewing) setViewMode(false, { syncScroll: false });
   const editor = $('#editor');
   const { selectionStart: s, selectionEnd: e, value } = editor;
   const sel = value.slice(s, e); // reuse any selected text as the initial query
@@ -2628,7 +2953,9 @@ async function saveCurrent(opts = {}) {
   }
   markSaving(false);
   clearAutosaveConflict(payload.path);
-  if (result && result.version) state.current.version = result.version;
+  // A write whose new version could not be read back returns none: drop the
+  // stale token so the next save force-writes instead of hitting a bogus 409.
+  state.current.version = (result && result.version) || undefined;
   state.dirty = false;
   const tab = activeTab();
   if (tab) {
@@ -2651,6 +2978,15 @@ document.addEventListener('keydown', (e) => {
     if (tab && tab.kind === 'editor') saveCurrent();
     else if (tab && tab.kind === 'excalidraw' && state.excalidraw) saveExcalidraw();
     else if (tab && tab.kind === 'kanban' && tab.kanban) saveKanban();
+    return;
+  }
+  // Ctrl/Cmd+Shift+PageUp/PageDown reorders the active tab — the keyboard path
+  // to what dragging a tab does, and the same binding browsers use for moving a
+  // tab. Deliberately NOT Ctrl/Cmd+Shift+Arrow: in the editor that is
+  // select-to-line-start/end, which must keep working.
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey) {
+    if (e.key === 'PageUp' && moveActiveTab(-1)) e.preventDefault();
+    else if (e.key === 'PageDown' && moveActiveTab(1)) e.preventDefault();
   }
 });
 
@@ -3059,7 +3395,9 @@ async function saveExcalidraw(opts = {}) {
   }
   markSaving(false);
   clearAutosaveConflict(payload.path);
-  if (result && result.version) state.current.version = result.version;
+  // A write whose new version could not be read back returns none: drop the
+  // stale token so the next save force-writes instead of hitting a bogus 409.
+  state.current.version = (result && result.version) || undefined;
   const tab = activeTab();
   if (tab) {
     tab.version = state.current.version;
@@ -3110,7 +3448,9 @@ async function saveKanban(opts = {}) {
   }
   markSaving(false);
   clearAutosaveConflict(payload.path);
-  if (result && result.version) state.current.version = result.version;
+  // A write whose new version could not be read back returns none: drop the
+  // stale token so the next save force-writes instead of hitting a bogus 409.
+  state.current.version = (result && result.version) || undefined;
   tab.version = state.current.version;
   tab.dirty = false;
   state.dirty = false;
@@ -3350,7 +3690,9 @@ async function flushVaultSettings() {
   await api('POST', '/api/folder', { path: RESERVED_DIR }).catch(() => {});
   await api('PUT', '/api/file', {
     path: NOTES_SETTINGS_PATH,
-    content: await encryptContent(JSON.stringify(vaultSettings)),
+    // Always sealed: this file carries the preferences (including the
+    // encryption mode itself) and reading positions, not user content.
+    content: await sealContent(JSON.stringify(vaultSettings)),
   });
 }
 /** Debounced background write — coalesces rapid changes (e.g. page turns). */
@@ -3692,6 +4034,8 @@ async function runImport(files) {
       entries,
       baseDir: dir,
       getKey: ensureVaultKey,
+      // Honour the vault's sync encryption mode (default: encrypted).
+      encrypt: syncEncryptionOn(),
       t,
       onFileComplete: refreshTreeSoon,
       onComplete: () => {
@@ -4783,6 +5127,7 @@ function formatBytes(bytes) {
 
 function openDashboard() {
   $('#dashboard-overlay').hidden = false;
+  applyStorageSetupGate();
   // Always open on the first (General) section, like a fresh settings window.
   // reveal=false so mobile shows the nav list first.
   showSettingsPane('general', false);
@@ -4793,6 +5138,7 @@ function openDashboard() {
   loadAccount();
   loadDailyPathSetting();
   loadAutosaveSetting();
+  loadSyncEncryptionSetting();
   if (CHAT_ENABLED) loadChatBlocks();
 }
 
@@ -4807,6 +5153,50 @@ async function loadAutosaveSetting() {
   }
   toggle.checked = autosaveEnabled();
 }
+
+/** Reflect the vault's sync-encryption mode in the settings toggle. */
+async function loadSyncEncryptionSetting() {
+  const toggle = document.getElementById('sync-encryption-toggle');
+  if (!toggle) return;
+  try {
+    await loadVaultSettings();
+  } catch {
+    /* fall back to the default (encrypted) below */
+  }
+  renderSyncEncryptionSetting();
+}
+
+/** Keep the toggle + its "encryption is off" warning in sync with the pref. */
+function renderSyncEncryptionSetting() {
+  const toggle = document.getElementById('sync-encryption-toggle');
+  const warn = document.getElementById('sync-encryption-warning');
+  const on = syncEncryptionOn();
+  if (toggle) toggle.checked = on;
+  if (warn) warn.hidden = on;
+}
+
+(function setupSyncEncryptionSetting() {
+  const toggle = document.getElementById('sync-encryption-toggle');
+  if (!toggle) return;
+  toggle.addEventListener('change', async () => {
+    // Turning encryption off weakens what the storage provider can see, so it
+    // is confirmed explicitly. Turning it back on needs no confirmation.
+    if (!toggle.checked) {
+      const ok = await uiConfirm(t('sync_enc_off_title'), {
+        message: t('sync_enc_off_confirm'),
+        okText: t('sync_enc_off_ok'),
+        danger: true,
+      });
+      if (!ok) {
+        renderSyncEncryptionSetting(); // snap back to the stored value
+        return;
+      }
+    }
+    persistPref('encryptSync', toggle.checked);
+    renderSyncEncryptionSetting();
+    flash(toggle.checked ? t('sync_enc_saved_on') : t('sync_enc_saved_off'));
+  });
+})();
 
 (function setupAutosaveSetting() {
   const toggle = document.getElementById('autosave-toggle');
@@ -4862,6 +5252,9 @@ async function loadDailyPathSetting() {
 
 function closeDashboard() {
   $('#dashboard-overlay').hidden = true;
+  // Still no provider connected: the nudge comes back so the flow is never
+  // left in a dead end (cancelled re-login included).
+  applyStorageSetupGate();
 }
 
 /* ---------- settings navigation, search, mobile slide ---------- */
@@ -5070,6 +5463,9 @@ async function saveStorageSection() {
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.ok) {
       form.showStatus('ok', t('storage_saved'));
+      // Storage is connected now: the setup nudge must never come back.
+      storageSetup.pending = false;
+      applyStorageSetupGate();
       await loadAccount();
     } else if (data && data.code) {
       form.showStatus('fail', form.errMessage(data.code));
@@ -5624,18 +6020,7 @@ document.querySelectorAll('.email-copy').forEach((btn) => {
     });
   }
   const setupBtn = document.getElementById('storage-setup-btn');
-  if (setupBtn) {
-    setupBtn.addEventListener('click', () => {
-      const ov = document.getElementById('storage-setup-overlay');
-      if (ov) ov.hidden = true;
-      openDashboard();
-      showSettingsPane('storage');
-      setTimeout(() => {
-        const s = document.getElementById('storage-provider-section');
-        if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 120);
-    });
-  }
+  if (setupBtn) setupBtn.addEventListener('click', openStorageSetupUi);
 })();
 $('#dashboard-overlay').addEventListener('click', (e) => {
   if (e.target === $('#dashboard-overlay')) closeDashboard();
@@ -5714,7 +6099,16 @@ const weblinksState = {
   filter: '',
 };
 
-/** Persist the current links to the vault CSV (create folder/file as needed). */
+/**
+ * Persist the current links to the vault CSV (create folder/file as needed).
+ *
+ * Every caller edits `weblinksState.links` first and saves afterwards, so a
+ * failed write used to leave the UI showing a link that storage never got (or
+ * still hiding one the delete never removed) while an error was displayed at
+ * the same time — "it saved, but it says Internal server error". Callers now
+ * wrap their change in {@link mutateWeblinks}, which restores the last known
+ * stored state when the write fails.
+ */
 async function saveWeblinks() {
   const csv = serializeWeblinks(weblinksState.links);
   const res = await api('PUT', '/api/file', {
@@ -5722,7 +6116,27 @@ async function saveWeblinks() {
     content: await encryptContent(csv),
     baseVersion: weblinksState.version || undefined,
   });
-  weblinksState.version = res.version;
+  // A write whose version could not be read back returns none; clearing it
+  // makes the next save a force-write instead of sending a stale token.
+  weblinksState.version = (res && res.version) || null;
+}
+
+/**
+ * Apply `change` to the links, persist them, and roll the list back if the
+ * write fails so the UI never shows a change that was not stored. Re-throws so
+ * the caller still reports the failure.
+ * @param {() => void} change mutates weblinksState.links
+ */
+async function mutateWeblinks(change) {
+  const snapshot = weblinksState.links.slice();
+  change();
+  try {
+    await saveWeblinks();
+  } catch (err) {
+    weblinksState.links = snapshot;
+    renderWeblinks();
+    throw err;
+  }
 }
 
 /**
@@ -5999,12 +6413,13 @@ async function submitWeblink(e) {
   };
   showLoading(t('loading'));
   try {
-    if (weblinksState.editIndex !== null) {
-      weblinksState.links[weblinksState.editIndex] = record;
-    } else {
-      weblinksState.links.push(record);
-    }
-    await saveWeblinks();
+    await mutateWeblinks(() => {
+      if (weblinksState.editIndex !== null) {
+        weblinksState.links[weblinksState.editIndex] = record;
+      } else {
+        weblinksState.links.push(record);
+      }
+    });
     closeWeblinkModal();
     renderWeblinks();
     flash(t('weblinks_saved'));
@@ -6025,8 +6440,7 @@ async function deleteWeblink(index) {
   if (!ok) return;
   showLoading(t('loading'));
   try {
-    weblinksState.links.splice(index, 1);
-    await saveWeblinks();
+    await mutateWeblinks(() => weblinksState.links.splice(index, 1));
     renderWeblinks();
     flash(t('weblinks_deleted'));
   } catch (err) {
@@ -6069,11 +6483,12 @@ async function deleteWeblinkCategory() {
   showLoading(t('loading'));
   try {
     const key = cat.trim().toLowerCase();
-    weblinksState.links = weblinksState.links.filter(
-      (l) =>
-        (l.category ? String(l.category) : '').trim().toLowerCase() !== key,
-    );
-    await saveWeblinks();
+    await mutateWeblinks(() => {
+      weblinksState.links = weblinksState.links.filter(
+        (l) =>
+          (l.category ? String(l.category) : '').trim().toLowerCase() !== key,
+      );
+    });
     renderWeblinks();
     flash(t('weblinks_del_cat_done', { n: inCat.length }));
   } catch (err) {
@@ -6106,13 +6521,14 @@ async function importWeblinksFromText(text, opts = {}) {
   try {
     const seen = new Set(weblinksState.links.map((l) => l.url));
     let added = 0;
-    for (const link of incoming) {
-      if (seen.has(link.url)) continue;
-      seen.add(link.url);
-      weblinksState.links.push(link);
-      added++;
-    }
-    await saveWeblinks();
+    await mutateWeblinks(() => {
+      for (const link of incoming) {
+        if (seen.has(link.url)) continue;
+        seen.add(link.url);
+        weblinksState.links.push(link);
+        added++;
+      }
+    });
     renderWeblinks();
     flash(t('weblinks_imported_n', { n: added }));
     return true;
@@ -7153,6 +7569,9 @@ function hideProgress() {
 /* ---------- init ---------- */
 
 setSelectedDir('');
+// Put the storage-setup nudge under the one-blocking-dialog rule from the very
+// first paint: ensureVaultKey() below can open the unlock prompt immediately.
+applyStorageSetupGate();
 // Ensure the vault key is available before anything tries to read encrypted
 // files. On a fresh tab this re-derives it from the password; if the user
 // dismisses the prompt they are redirected to login.
@@ -7564,6 +7983,8 @@ async function importChatFolder(imgPath, name) {
       entries,
       baseDir: '',
       getKey: ensureVaultKey,
+      // Honour the vault's sync encryption mode (default: encrypted).
+      encrypt: syncEncryptionOn(),
       t,
       onFileComplete: refreshTreeSoon,
       onComplete: () => {

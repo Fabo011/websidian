@@ -10,6 +10,7 @@
  * browser and rendered entirely on the client (epub.js); nothing is uploaded.
  */
 import ePub from 'epubjs';
+import { epubRelocation } from '../public/js/wo-ui-state';
 
 /**
  * Render an EPUB from decrypted bytes into `container`.
@@ -110,36 +111,47 @@ export function mount(container, arrayBuffer, opts = {}) {
   // pane, which has zero dimensions. epub.js cannot paginate — and therefore
   // cannot position a CFI — in a zero-size container, so the restore silently
   // lands on page one. `resize()` (called by the host when the pane becomes
-  // visible) re-paginates and re-displays `currentCfi` so we land on the right
-  // spot. `currentCfi` tracks the position we want to be at (saved, then updated
-  // as the user reads).
+  // visible) re-paginates and re-displays the wanted CFI so we land on the right
+  // spot. `restore.cfi` tracks the position we want to be at (saved, then
+  // updated as the user reads).
   // Prefer a position handed in by the host (synced across devices) over the
   // local cache, so opening the book on another device resumes correctly.
   const savedCfi =
     typeof opts.initialLocation === 'string' && opts.initialLocation
       ? opts.initialLocation
       : loadLocation();
-  let currentCfi = savedCfi || null;
+  // `restore.cfi` is the position we want to be at; `restore.pending` guards it
+  // while the restore is still in flight so a chapter-start report from a
+  // zero-size pane cannot overwrite the saved page (see epubRelocation).
+  let restore = { cfi: savedCfi || null, pending: Boolean(savedCfi) };
   rendition.display(savedCfi || undefined);
   book.ready.then(applyTheme);
 
-  // epub.js fires `relocated` on every page turn with the current CFI. Skip
-  // saving only the first event when we restored a position, so the initial
-  // render (or a restore that fell back to page one) cannot clobber the stored
-  // spot. Every later navigation updates `currentCfi` and is saved.
-  let skipFirst = Boolean(savedCfi);
+  /** The restore is done once we are on the saved page, or the user navigates. */
+  const restoreSettled = () => {
+    restore = { cfi: restore.cfi, pending: false };
+  };
+
+  // epub.js fires `relocated` on every page turn with the current CFI. Once the
+  // restore has settled every navigation updates the position and saves it.
   rendition.on('relocated', (location) => {
-    if (!location || !location.start || !location.start.cfi) return;
-    currentCfi = location.start.cfi;
-    if (skipFirst) {
-      skipFirst = false;
-      return;
-    }
-    saveLocation(location.start.cfi);
+    if (!location || !location.start) return;
+    const next = epubRelocation(restore, location.start.cfi);
+    restore = { cfi: next.cfi, pending: next.pending };
+    if (next.save) saveLocation(next.cfi);
   });
 
-  const goPrev = () => rendition.prev();
-  const goNext = () => rendition.next();
+  // A deliberate page turn means the user has taken over: stop guarding the
+  // restore so their position is tracked and saved from here on, even if the
+  // restore never reported an exact CFI match.
+  const goPrev = () => {
+    restoreSettled();
+    return rendition.prev();
+  };
+  const goNext = () => {
+    restoreSettled();
+    return rendition.next();
+  };
   prev.addEventListener('click', goPrev);
   next.addEventListener('click', goNext);
 
@@ -166,9 +178,9 @@ export function mount(container, arrayBuffer, opts = {}) {
       } catch (e) {
         /* ignore */
       }
-      if (currentCfi) {
+      if (restore.cfi) {
         try {
-          rendition.display(currentCfi);
+          rendition.display(restore.cfi);
         } catch (e) {
           /* ignore */
         }

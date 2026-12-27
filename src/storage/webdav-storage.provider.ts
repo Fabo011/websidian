@@ -7,6 +7,7 @@ import type {
 } from 'webdav';
 import { WebdavConfig } from '../config/configuration';
 import { guardedHttpAgent, guardedHttpsAgent } from '../common/ssrf-guard';
+import { mapStorageError, storageErrorStatus } from '../common/storage-error';
 import {
   StorageEntry,
   StorageFile,
@@ -251,7 +252,12 @@ export class WebdavStorageProvider implements StorageProvider {
     const client = await this.client();
     const path = this.remotePath(username, relPath);
     const stat = await this.statFile(username, relPath);
-    const stream = client.createReadStream(path);
+    // webdav >= 5.12 types createReadStream as the platform-neutral
+    // `ReadableLike` (on/once/emit/pipe/destroy) instead of a Node `Readable`,
+    // but on Node it still returns a real Readable — which is what the
+    // attachment route pipes into the HTTP response. Cast back to the concrete
+    // type the StorageProvider contract promises.
+    const stream = client.createReadStream(path) as unknown as Readable;
     return { stream, size: stat.size };
   }
 
@@ -481,14 +487,10 @@ export class WebdavStorageProvider implements StorageProvider {
 
   /** Extract the HTTP status code from a WebDAV client error, if any. */
   private statusOf(err: unknown): number | undefined {
-    return (err as { status?: number })?.status;
+    return storageErrorStatus(err);
   }
 
   private mapError(err: unknown): Error {
-    if (this.statusOf(err) === 404) {
-      return new NotFoundException('File or folder not found.');
-    }
-    this.logger.error(`WebDAV operation failed: ${String(err)}`);
-    return err as Error;
+    return mapStorageError(err, (msg) => this.logger.error(msg), 'WebDAV');
   }
 }

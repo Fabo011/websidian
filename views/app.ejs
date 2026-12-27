@@ -527,6 +527,19 @@
             <p class="settings-hint" data-i18n="autosave_setting_hint">When on, edits to notes, drawings and boards are saved to your storage a couple of seconds after you stop typing — nothing is kept only in this browser, so every device stays in sync. When off, use Save (or Ctrl/Cmd+S). Writes are throttled to protect your storage connection.</p>
           </div>
 
+          <div class="settings-group" id="sync-encryption-group">
+            <h3 class="settings-group-title"><i class="bi bi-shield-lock"></i> <span data-i18n="sync_enc_title">File encryption</span></h3>
+            <label class="settings-check">
+              <input type="checkbox" id="sync-encryption-toggle" checked />
+              <span data-i18n="sync_enc_label">Encrypt files before syncing them to your storage</span>
+            </label>
+            <p class="settings-hint" data-i18n="sync_enc_hint">On (recommended): files are encrypted in your browser, so your storage provider only ever holds unreadable data. Off: files are stored exactly as they are, so you can open them with other apps directly from your storage. This only affects files saved from now on — files already stored stay readable either way, and you can switch back at any time.</p>
+            <div class="settings-callout settings-callout-warn" id="sync-encryption-warning" hidden>
+              <i class="bi bi-exclamation-triangle"></i>
+              <span data-i18n="sync_enc_off_notice">Encryption is off. New files are stored unencrypted and anyone with access to your storage can read them.</span>
+            </div>
+          </div>
+
           <% if (typeof userStorageEnabled !== 'undefined' && userStorageEnabled) { %>
           <div class="settings-group" id="storage-provider-section">
             <h3 class="settings-group-title"><i class="bi bi-hdd-stack"></i> <span data-i18n="storage_provider">Storage provider</span></h3>
@@ -768,6 +781,7 @@
   <script src="/public/js/zip-bundle.js?v=<%= v %>"></script>
   <script src="/public/js/upload-bundle.js?v=<%= v %>"></script>
   <script src="/public/js/wo-util.js?v=<%= v %>"></script>
+  <script src="/public/js/wo-ui-state.js?v=<%= v %>"></script>
   <script src="/public/js/kanban.js?v=<%= v %>"></script>
   <% if (typeof chatEnabled === 'undefined' || chatEnabled) { %>
   <script src="/public/js/chat.js?v=<%= v %>"></script>

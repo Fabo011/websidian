@@ -109,14 +109,15 @@
     "typescript-eslint": "^8.61.1"
   },
   "overrides": {
-    "multer": "^2.2.0",
-    "form-data": "^4.0.6",
+    "multer": "^2.5.0",
+    "form-data": "^4.0.7",
     "lodash-es": "^4.18.1",
-    "test-exclude": "^7.0.1",
-    "glob": "^13.0.6",
-    "@xmldom/xmldom": "^0.8.13",
-    "brace-expansion": "^5.0.8",
-    "minimatch": "^10.0.3"
+    "test-exclude": "^7.0.2",
+    "glob": "^15.0.16",
+    "@xmldom/xmldom": "^0.9.12",
+    "brace-expansion": "^5.1.6",
+    "minimatch": "^11.0.28",
+    "parse5": "^8.1.1"
   },
   "jest": {
     "moduleFileExtensions": [

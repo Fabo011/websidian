@@ -333,12 +333,17 @@ function buildPanel(t, handlers) {
  * @param {string} opts.baseDir   destination folder inside the vault ('' = root).
  * @param {Function} opts.getKey  async () => CryptoKey (the vault key).
  * @param {Function} opts.t       i18n translate(key, params).
+ * @param {boolean} [opts.encrypt=true] encrypt each file before uploading. The
+ *        user can turn encryption off per vault (Settings -> File storage), in
+ *        which case files are uploaded as they are on disk.
  * @param {Function} [opts.onComplete] called once when all uploads settle.
  * @param {Function} [opts.onFileComplete] called after each file finishes
  *        uploading, so the caller can refresh the sidebar live (debounce it).
  */
 async function start(opts) {
   const { entries, baseDir = '', getKey, t, onComplete, onFileComplete } = opts;
+  // Fails closed: only an explicit `false` uploads plaintext.
+  const encrypt = opts.encrypt !== false;
   if (!entries || !entries.length) return;
 
   // Drop OS junk (macOS ._*, .DS_Store, …) before queueing so the user never
@@ -352,7 +357,9 @@ async function start(opts) {
   }
   if (!kept.length) return;
 
-  const key = await getKey();
+  // The key is still needed in plaintext mode by nothing here, but fetching it
+  // once keeps the (unlock-on-demand) prompt out of the upload loop.
+  const key = encrypt ? await getKey() : null;
 
   const uppy = new Uppy({
     autoProceed: true,
@@ -449,7 +456,12 @@ async function start(opts) {
         inFlight++;
         try {
           const buf = new Uint8Array(await it.file.arrayBuffer());
-          const ct = await window.WOCrypto.encryptBytesDeterministic(key, buf);
+          // Deterministic encryption keeps the ciphertext (and therefore the tus
+          // fingerprint) identical across sessions, which is what lets an
+          // interrupted upload resume. Plaintext mode is byte-stable already.
+          const ct = encrypt
+            ? await window.WOCrypto.encryptBytesDeterministic(key, buf)
+            : buf;
           const slash = it.rel.lastIndexOf('/');
           const dir = slash >= 0 ? it.rel.slice(0, slash) : '';
           const name = slash >= 0 ? it.rel.slice(slash + 1) : it.rel;
