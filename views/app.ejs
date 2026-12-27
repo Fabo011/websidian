@@ -57,6 +57,7 @@
             <button id="graph-btn" title="Open the wikilink graph" data-i18n-attr="title:title_graph"><i class="bi bi-diagram-3"></i> <span data-i18n="tool_graph">Graph</span></button>
             <button id="calendar-btn" title="Open the calendar of files by day" data-i18n-attr="title:title_calendar"><i class="bi bi-calendar3"></i> <span data-i18n="tool_calendar">Calendar</span></button>
             <button id="weblinks-btn" title="Open the web link manager" data-i18n-attr="title:title_weblinks"><i class="bi bi-link-45deg"></i> <span data-i18n="tool_weblinks">Web links</span></button>
+            <button id="contacts-btn" title="Open your vCard contacts" data-i18n-attr="title:title_contacts"><i class="bi bi-person-vcard"></i> <span data-i18n="tool_contacts">Contacts</span></button>
           </div>
         </div>
         <div class="tool-group" data-group="manage">
@@ -226,6 +227,49 @@
         </div>
       </section>
 
+      <section id="contacts-view" class="view" hidden>
+        <div class="view-header">
+          <button class="icon-btn mobile-back" data-mobile-back title="Show files" aria-label="Show files" data-i18n-attr="title:open_files_title;aria-label:open_files"><i class="bi bi-list"></i></button>
+          <span class="current-path breadcrumb"><i class="bi bi-person-vcard"></i> <span data-i18n="contacts_title">Contacts</span> <span id="contacts-path" class="weblinks-path"></span></span>
+          <div class="view-actions">
+            <span id="contacts-count" class="weblinks-count"></span>
+          </div>
+        </div>
+        <div class="weblinks-toolbar contacts-toolbar" role="toolbar" aria-label="Contacts actions" data-i18n-attr="aria-label:contacts_toolbar">
+          <div class="contacts-book-wrap">
+            <label class="visually-hidden" for="contacts-book" data-i18n="contacts_book">Address book</label>
+            <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
+            <select id="contacts-book" title="Address book (.vcf file)" data-i18n-attr="title:contacts_book_tip"></select>
+          </div>
+          <button type="button" id="contacts-new-book" class="md-btn" title="Create a new, empty address book (.vcf file)" data-i18n-attr="title:contacts_new_book_tip">
+            <i class="bi bi-journal-plus"></i> <span data-i18n="contacts_new_book">New address book</span>
+          </button>
+          <button type="button" id="contacts-del-book" class="md-btn" title="Delete this address book and all its contacts" data-i18n-attr="title:contacts_del_book_tip">
+            <i class="bi bi-journal-x"></i> <span data-i18n="contacts_del_book">Delete address book</span>
+          </button>
+          <button type="button" id="contacts-add" class="md-btn" title="Add a new contact" data-i18n-attr="title:contacts_add_tip">
+            <i class="bi bi-person-plus"></i> <span data-i18n="contacts_add">Add contact</span>
+          </button>
+          <button type="button" id="contacts-import" class="md-btn" title="Import contacts from .vcf files (vCard 2.1, 3.0, 4.0)" data-i18n-attr="title:contacts_import_tip">
+            <i class="bi bi-upload"></i> <span data-i18n="contacts_import">Import vCard</span>
+          </button>
+          <button type="button" id="contacts-export" class="md-btn" title="Download this address book as a .vcf file for your phone" data-i18n-attr="title:contacts_export_tip">
+            <i class="bi bi-download"></i> <span data-i18n="contacts_export">Export vCard</span>
+          </button>
+          <div class="weblinks-search-wrap">
+            <i class="bi bi-search"></i>
+            <input id="contacts-search" type="search" autocomplete="off" placeholder="Search contacts…" data-i18n-attr="placeholder:contacts_search;aria-label:contacts_search" aria-label="Search contacts…" />
+          </div>
+        </div>
+        <div class="weblinks-body">
+          <div id="contacts-list" class="weblinks-list"></div>
+          <div id="contacts-empty" class="weblinks-empty" hidden>
+            <i class="bi bi-person-vcard"></i>
+            <p></p>
+          </div>
+        </div>
+      </section>
+
       <section id="graph-view" class="view graph-view" hidden>
         <div class="view-header">
           <button class="icon-btn mobile-back" data-mobile-back title="Show files" aria-label="Show files" data-i18n-attr="title:open_files_title;aria-label:open_files"><i class="bi bi-list"></i></button>
@@ -308,6 +352,7 @@
       <input id="modal-input" class="modal-input" type="text" hidden autocomplete="off" />
       <div class="modal-actions">
         <button id="modal-cancel" class="btn-ghost" type="button"></button>
+        <button id="modal-extra" class="btn-ghost" type="button" hidden></button>
         <button id="modal-ok" class="btn-primary" type="button"></button>
       </div>
     </div>
@@ -752,6 +797,93 @@
   <input id="import-input" type="file" hidden multiple />
   <input id="weblinks-import-input" type="file" hidden accept=".csv,text/csv" />
 
+  <input id="contacts-import-input" type="file" hidden multiple accept=".vcf,.vcard,text/vcard,text/x-vcard" />
+
+  <div id="contact-overlay" class="modal-overlay" hidden>
+    <div class="modal contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
+      <div class="dashboard-head">
+        <h3 id="contact-modal-title" class="modal-title"><i class="bi bi-person-vcard"></i> <span data-i18n="contacts_add">Add contact</span></h3>
+        <button id="contact-modal-close" class="icon-btn" title="Close" aria-label="Close" data-i18n-attr="title:close;aria-label:close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <form id="contact-form" autocomplete="off" novalidate>
+        <div class="contact-grid">
+          <div>
+            <label class="modal-label" for="contact-given" data-i18n="contacts_field_given">First name</label>
+            <input id="contact-given" class="modal-input" type="text" />
+          </div>
+          <div>
+            <label class="modal-label" for="contact-family" data-i18n="contacts_field_family">Last name</label>
+            <input id="contact-family" class="modal-input" type="text" />
+          </div>
+        </div>
+        <label class="modal-label" for="contact-fn" data-i18n="contacts_field_fn">Display name</label>
+        <input id="contact-fn" class="modal-input" type="text" placeholder="Built from first and last name if empty" data-i18n-attr="placeholder:contacts_fn_ph" />
+        <div class="contact-grid">
+          <div>
+            <label class="modal-label" for="contact-org" data-i18n="contacts_field_org">Organization</label>
+            <input id="contact-org" class="modal-input" type="text" />
+          </div>
+          <div>
+            <label class="modal-label" for="contact-title" data-i18n="contacts_field_title">Job title</label>
+            <input id="contact-title" class="modal-input" type="text" />
+          </div>
+        </div>
+        <label class="modal-label" for="contact-nickname" data-i18n="contacts_field_nickname">Nickname</label>
+        <input id="contact-nickname" class="modal-input" type="text" />
+
+        <div class="contact-section-head">
+          <span class="modal-label" data-i18n="contacts_field_phones">Phone numbers</span>
+          <button type="button" id="contact-add-tel" class="md-btn"><i class="bi bi-plus-lg"></i> <span data-i18n="contacts_add_phone">Add phone</span></button>
+        </div>
+        <div id="contact-tels" class="contact-rows"></div>
+
+        <div class="contact-section-head">
+          <span class="modal-label" data-i18n="contacts_field_emails">Email addresses</span>
+          <button type="button" id="contact-add-email" class="md-btn"><i class="bi bi-plus-lg"></i> <span data-i18n="contacts_add_email">Add email</span></button>
+        </div>
+        <div id="contact-emails" class="contact-rows"></div>
+
+        <label class="modal-label" for="contact-street" data-i18n="contacts_field_street">Street</label>
+        <input id="contact-street" class="modal-input" type="text" />
+        <div class="contact-grid">
+          <div>
+            <label class="modal-label" for="contact-postal" data-i18n="contacts_field_postal">Postal code</label>
+            <input id="contact-postal" class="modal-input" type="text" />
+          </div>
+          <div>
+            <label class="modal-label" for="contact-city" data-i18n="contacts_field_city">City</label>
+            <input id="contact-city" class="modal-input" type="text" />
+          </div>
+          <div>
+            <label class="modal-label" for="contact-region" data-i18n="contacts_field_region">State / region</label>
+            <input id="contact-region" class="modal-input" type="text" />
+          </div>
+          <div>
+            <label class="modal-label" for="contact-country" data-i18n="contacts_field_country">Country</label>
+            <input id="contact-country" class="modal-input" type="text" />
+          </div>
+        </div>
+        <div class="contact-grid">
+          <div>
+            <label class="modal-label" for="contact-bday" data-i18n="contacts_field_bday">Birthday</label>
+            <input id="contact-bday" class="modal-input" type="date" />
+          </div>
+          <div>
+            <label class="modal-label" for="contact-url" data-i18n="contacts_field_url">Website</label>
+            <input id="contact-url" class="modal-input" type="url" inputmode="url" placeholder="https://" />
+          </div>
+        </div>
+        <label class="modal-label" for="contact-note" data-i18n="contacts_field_note">Notes</label>
+        <textarea id="contact-note" class="modal-input" rows="3"></textarea>
+        <p id="contact-error" class="modal-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button id="contact-cancel" class="btn-ghost" type="button" data-i18n="cancel">Cancel</button>
+          <button id="contact-submit" class="btn-primary" type="submit" data-i18n="save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="weblink-overlay" class="modal-overlay" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="weblink-modal-title">
       <div class="dashboard-head">
@@ -807,6 +939,8 @@
   <script src="/public/js/wo-util.js?v=<%= v %>"></script>
   <script src="/public/js/wo-ui-state.js?v=<%= v %>"></script>
   <script src="/public/js/kanban.js?v=<%= v %>"></script>
+  <script src="/public/js/vcard.js?v=<%= v %>"></script>
+  <script src="/public/js/contacts.js?v=<%= v %>"></script>
   <% if (typeof chatEnabled === 'undefined' || chatEnabled) { %>
   <script src="/public/js/chat.js?v=<%= v %>"></script>
   <script src="/public/js/chat-ui.js?v=<%= v %>"></script>

@@ -107,6 +107,8 @@ describe('VaultService', () => {
       'script.ts',
       'q.sql',
       'board.kanban',
+      'contacts/Family.vcf',
+      'x.VCARD',
     ])('treats %s as text', (name) => {
       const { service } = makeService();
       expect(service.isTextFile(name)).toBe(true);

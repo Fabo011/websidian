@@ -4,6 +4,8 @@ const MIME_BY_EXT: Record<string, string> = {
   txt: 'text/plain; charset=utf-8',
   json: 'application/json; charset=utf-8',
   csv: 'text/csv; charset=utf-8',
+  vcf: 'text/vcard; charset=utf-8',
+  vcard: 'text/vcard; charset=utf-8',
   excalidraw: 'application/json; charset=utf-8',
   pdf: 'application/pdf',
   png: 'image/png',
