@@ -147,6 +147,10 @@ function makeController(
     config,
     resolver as unknown as StorageResolver,
     sessions as unknown as StorageSessionService,
+    {
+      ensureFromUser: jest.fn().mockResolvedValue(undefined),
+      removeAllForUser: jest.fn().mockResolvedValue(undefined),
+    } as never,
   );
   return {
     sessions,

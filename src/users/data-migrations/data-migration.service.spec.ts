@@ -16,7 +16,7 @@ function makeService(target: number, steps = DATA_MIGRATIONS) {
   const service = new DataMigrationService(users as unknown as UsersService);
   service.steps = steps;
   service.loadTarget = () => target;
-  service.onModuleInit();
+  service.init();
   return { service, users };
 }
 
@@ -37,10 +37,23 @@ describe('data version file', () => {
     expect(readDataVersion(dir)).toBe(3);
   });
 
-  it('ships a version that has a migration', () => {
+  it('ships the newest version (2 here, 3 registered by storage connections)', () => {
     const shipped = readDataVersion(join(__dirname, '..', '..', '..'));
     const max = Math.max(...DATA_MIGRATIONS.map((m) => m.version));
-    expect(shipped).toBe(max);
+    expect(max).toBe(2);
+    expect(shipped).toBe(3);
+  });
+
+  it('accepts registered steps and refuses gaps or duplicates', () => {
+    const { service } = makeService(2);
+    service.register({ version: 3, description: 'x', run: () => 'done' });
+    service.loadTarget = () => 3;
+    expect(() => service.init()).not.toThrow();
+    expect(() =>
+      service.register({ version: 3, description: 'y', run: () => 'done' }),
+    ).toThrow(/twice/);
+    service.register({ version: 5, description: 'gap', run: () => 'done' });
+    expect(() => service.init()).toThrow(/numbered/);
   });
 });
 

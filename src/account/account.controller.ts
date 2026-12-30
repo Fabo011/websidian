@@ -31,6 +31,7 @@ import {
   probeProvider,
   UserStorageConfig,
 } from '../storage/storage-config';
+import { StorageConnectionsService } from '../storage/connections/storage-connections.service';
 import { currentStorageHandle } from '../storage/session/storage-session.context';
 import {
   clearStorageCookie,
@@ -63,6 +64,7 @@ export class AccountController {
     private readonly config: ConfigService,
     private readonly storageResolver: StorageResolver,
     private readonly storageSessions: StorageSessionService,
+    private readonly connections: StorageConnectionsService,
   ) {}
 
   private get app(): AppConfig {
@@ -378,6 +380,8 @@ export class AccountController {
       );
     }
     this.storageResolver.invalidate(dbUser.storageId);
+    // Keep the connection list in step (register / single-form save).
+    await this.connections.ensureFromUser(dbUser);
     // Old sessions carry the old credentials: replace them.
     await this.storageSessions.destroyForUser(dbUser.id);
     if (sealOwn && cfg.driver !== 'managed') {
@@ -507,6 +511,7 @@ export class AccountController {
       await this.vault.deleteUserData(user.username);
     }
     await this.storageSessions.destroyForUser(user.id);
+    await this.connections.removeAllForUser(user.id);
     await this.users.remove(user);
 
     res.clearCookie(AUTH_COOKIE, { path: '/' });

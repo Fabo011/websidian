@@ -132,6 +132,11 @@ export class User {
   @Column({ type: 'integer', nullable: true })
   dataVersion: number | null;
 
+  /** The storage connection in use (see storage_connections); its values are
+   *  mirrored into the storage columns above. */
+  @Column({ type: 'varchar', length: 36, nullable: true })
+  activeConnectionId: string | null;
+
   /**
    * Self-imposed storage quota in bytes for bring-your-own storage. Null or 0
    * means unlimited (it is the user's own storage). TypeORM returns bigint as a

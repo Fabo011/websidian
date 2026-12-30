@@ -28,7 +28,9 @@ export function hasLegacyStorageSecrets(user: User): boolean {
 }
 
 /**
- * All data migrations, in order. Add a new step here together with raising
+ * Data migrations defined here, in order. Steps that need another module's
+ * services register themselves via DataMigrationService.register (version 3:
+ * StorageConnectionsService). Add a new step together with raising
  * `database_version.txt`. Steps must be idempotent: they can run again if a
  * login is interrupted.
  */

@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { User } from '../user.entity';
 import { UsersService } from '../users.service';
 import { DATA_MIGRATIONS, DataMigration } from './data-migrations';
@@ -13,17 +13,41 @@ import { readDataVersion, userDataVersion } from './data-version';
  * runs no migration code at all.
  */
 @Injectable()
-export class DataMigrationService implements OnModuleInit {
+export class DataMigrationService implements OnApplicationBootstrap {
   private readonly logger = new Logger(DataMigrationService.name);
   private target = 1;
   /** Replaceable in tests. */
-  steps: DataMigration[] = DATA_MIGRATIONS;
+  steps: DataMigration[] = [...DATA_MIGRATIONS];
   loadTarget: () => number = () => readDataVersion();
 
   constructor(private readonly users: UsersService) {}
 
-  onModuleInit(): void {
+  /**
+   * Add a step that lives in another module (it needs that module's
+   * services). Called from their onModuleInit, before the app starts.
+   */
+  register(step: DataMigration): void {
+    if (this.steps.some((s) => s.version === step.version)) {
+      throw new Error(`Data migration ${step.version} is registered twice.`);
+    }
+    this.steps = [...this.steps, step].sort((a, b) => a.version - b.version);
+  }
+
+  /** Runs after every module's onModuleInit, so all steps are registered. */
+  onApplicationBootstrap(): void {
+    this.init();
+  }
+
+  init(): void {
     this.target = this.loadTarget();
+    const versions = this.steps.map((s) => s.version);
+    versions.forEach((v, i) => {
+      if (v !== i + 2) {
+        throw new Error(
+          `Data migrations must be numbered 2, 3, 4 … (found ${v}).`,
+        );
+      }
+    });
     const max = this.steps.reduce((m, s) => Math.max(m, s.version), 1);
     if (this.target > max) {
       throw new Error(

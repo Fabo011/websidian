@@ -270,11 +270,34 @@ keeps no default backend and each user connects **their own** storage instead.
   (rendered to `public/diagrams/storage-credentials-flow.svg`, shown in the
   docs under Architecture).
 
+### Multiple storage connections
+
+Each account can keep several storage connections ("vaults") under
+Settings → File storage, each with a name, description and optional quota.
+Credentials are sealed with the vault key; name and description are plain
+labels. The active connection is mirrored into the `users` storage columns,
+so everything else keeps working on "the" storage.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/storage-connections` | List + active id |
+| `POST /api/storage-connections` | Create (connection tested first) |
+| `PATCH /api/storage-connections/:id` | Name, description, quota, credentials (re-tested) |
+| `POST /api/storage-connections/:id/activate` | Switch vault (storage sessions are reset) |
+| `POST /api/storage-connections/:id/inspect` | Count files already in that storage |
+| `DELETE /api/storage-connections/:id` | Forget the entry; data in that storage stays |
+| `POST /api/storage-connections/migrate` | Copy the active vault into another connection (NDJSON progress), then switch |
+
+Copying is byte for byte (files stay encrypted as they are) and never
+deletes anything in either storage. `mode: keep` copies only files missing in
+the target, `overwrite` replaces existing ones. The target credentials are
+sent decrypted for that one request and kept only in memory.
+
 ### Per-user data versions (`database_version.txt`)
 
 Every user row has a `dataVersion` (`NULL` = 1, before versioning). The app
 root ships `database_version.txt` with the version this build expects
-(currently `2`). At login (`POST /auth/2fa`) the server runs every data
+(currently `3`). At login (`POST /auth/2fa`) the server runs every data
 migration step between the user's version and that target, in order, and
 stores the new version after each step. Users already at the target run no
 migration code. New accounts start at the target.
@@ -282,6 +305,8 @@ migration code. New accounts start at the target.
 | Version | Step |
 | --- | --- |
 | 2 | Storage credentials sealed with the vault key; the `ENCRYPTION_KEY` copy in `users.storageConfig` is removed. The browser does the sealing during that login (`POST /api/storage-session/migrate`), so the step stays pending until then. |
+
+| 3 | Storage connections: the current storage becomes the first named connection (`storage_connections`). Registered by `StorageConnectionsService`. |
 
 To add a migration: append a step to `DATA_MIGRATIONS` in
 `src/users/data-migrations/data-migrations.ts` and raise

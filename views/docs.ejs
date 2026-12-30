@@ -57,6 +57,7 @@
           <a href="#files" data-i18n="docs_toc_files">Supported files</a>
           <a href="#storage" data-i18n="toc_storage">Where your vault is stored</a>
           <a href="#connect-storage" data-i18n="toc_connect">Connecting your storage</a>
+          <a href="#storage-connections" data-i18n="docs_toc_conn">Multiple storage connections</a>
           <a href="#ai" data-i18n="docs_toc_ai">AI Mode (cat agent)</a>
           <a href="#ai-quickstart" data-i18n="docs_toc_ai_qs">Local AI quick start</a>
         </nav>
@@ -478,6 +479,11 @@
           shows a precise error if something is wrong. If you cannot resolve it,
           contact support.
         </p>
+        <h3 id="storage-connections" data-i18n="docs_conn_h">Multiple connections, switching and copying your vault</h3>
+        <p data-i18n-html="docs_conn_p1">Under <strong>Settings → File storage</strong> you can keep several storage connections. Each connection is its own vault. Give it a name and a description, then switch between them at any time.</p>
+        <ol class="docs-steps" data-i18n-html="docs_conn_steps"><li>Click <strong>Create new storage connection</strong> and pick a provider (Nextcloud, Koofr and Mega S4 are tested).</li><li>Enter the details and continue. websidian tests the connection first.</li><li>Choose what happens with your current vault: <strong>Copy my vault here</strong>, <strong>Start fresh</strong> or <strong>Only add it</strong>.</li></ol>
+        <p data-i18n-html="docs_conn_p2"><strong>Nothing is ever deleted.</strong> Copying leaves your old storage as it is, and removing a connection only removes the entry from websidian. If the new storage already holds files, you choose whether to keep them (only missing files are copied) or replace them. You can switch back with the other connection at any time.</p>
+        <p data-i18n-html="docs_conn_p3">Credentials are encrypted in your browser with your vault key. Connection names and descriptions are plain labels, so do not put passwords in them.</p>
       </section>
 
       <section class="legal-section" id="ai">
@@ -611,7 +617,7 @@
           <figcaption data-i18n="docs_flow_cap">PlantUML source: docs/architecture/diagrams/storage-credentials-flow.puml</figcaption>
         </figure>
         <h3 data-i18n="docs_dv_h">Data versions</h3>
-        <p data-i18n-html="docs_dv_p">Every account stores a <code>dataVersion</code>. The app ships with <code>database_version.txt</code> (currently <code>2</code>). When you sign in and your version is lower, the pending clean-up steps run once and your version is raised. Accounts already at the current version run no migration code. Version 2 removes the old server-readable copy of your storage credentials (encrypted with <code>ENCRYPTION_KEY</code>) after your browser has sealed them with your vault key.</p>
+        <p data-i18n-html="docs_dv_p">Every account stores a <code>dataVersion</code>. The app ships with <code>database_version.txt</code> (currently <code>3</code>). When you sign in and your version is lower, the pending clean-up steps run once and your version is raised. Accounts already at the current version run no migration code. Version 2 removes the old server-readable copy of your storage credentials (encrypted with <code>ENCRYPTION_KEY</code>) after your browser has sealed them with your vault key.</p>
         <h3 data-i18n="arch_scale_h">Scaling with Docker Swarm</h3>
         <p data-i18n="arch_scale_p">
           websidian is stateless at the app layer — the encrypted vault lives in

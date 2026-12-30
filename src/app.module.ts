@@ -15,8 +15,10 @@ import { StorageModule } from './storage/storage.module';
 import { BlacklistedUser } from './users/blacklisted-user.entity';
 import { PrivilegedUser } from './users/privileged-user.entity';
 import { User } from './users/user.entity';
+import { StorageConnection } from './storage/connections/storage-connection.entity';
 import { StorageSession } from './storage/session/storage-session.entity';
 import { StorageSessionModule } from './storage/session/storage-session.module';
+import { StorageConnectionsModule } from './storage/connections/storage-connections.module';
 import { UsersModule } from './users/users.module';
 import { VaultModule } from './vault/vault.module';
 import { ViewsModule } from './views/views.module';
@@ -28,6 +30,7 @@ const ENTITIES = [
   PendingMessage,
   ChatBlock,
   StorageSession,
+  StorageConnection,
 ];
 
 @Module({
@@ -70,6 +73,7 @@ const ENTITIES = [
     StorageModule,
     VaultModule,
     StorageSessionModule,
+    StorageConnectionsModule,
     AccountModule,
     BillingModule,
     ChatModule,

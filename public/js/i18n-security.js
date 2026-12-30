@@ -19,7 +19,7 @@
         'Click to enlarge. PlantUML source: docs/architecture/diagrams/storage-credentials-flow.puml',
       docs_dv_h: 'Data versions',
       docs_dv_p:
-        'Every account stores a <code>dataVersion</code>. The app ships with <code>database_version.txt</code> (currently <code>2</code>). When you sign in and your version is lower, the pending clean-up steps run once and your version is raised. Accounts already at the current version run no migration code. Version 2 removes the old server-readable copy of your storage credentials (encrypted with <code>ENCRYPTION_KEY</code>) after your browser has sealed them with your vault key.',
+        'Every account stores a <code>dataVersion</code>. The app ships with <code>database_version.txt</code> (currently <code>3</code>). When you sign in and your version is lower, the pending clean-up steps run once and your version is raised. Accounts already at the current version run no migration code. Version 2 removes the old server-readable copy of your storage credentials (encrypted with <code>ENCRYPTION_KEY</code>) after your browser has sealed them with your vault key.',
       storage_locked_title: 'Your storage is locked',
       storage_locked_msg:
         'For your security, websidian only keeps your storage credentials while you are signed in, and this sign-in can no longer open them. Please sign in again to continue.',
@@ -55,7 +55,7 @@
         'Zum Vergrößern klicken. PlantUML-Quelle: docs/architecture/diagrams/storage-credentials-flow.puml',
       docs_dv_h: 'Datenversionen',
       docs_dv_p:
-        'Jedes Konto speichert eine <code>dataVersion</code>. Die App wird mit <code>database_version.txt</code> ausgeliefert (aktuell <code>2</code>). Ist deine Version bei der Anmeldung niedriger, laufen die ausstehenden Bereinigungsschritte einmal und deine Version wird erhöht. Konten mit aktueller Version führen keinen Migrationscode aus. Version 2 entfernt die alte, für den Server lesbare Kopie deiner Speicher-Zugangsdaten (verschlüsselt mit <code>ENCRYPTION_KEY</code>), nachdem dein Browser sie mit deinem Vault-Schlüssel versiegelt hat.',
+        'Jedes Konto speichert eine <code>dataVersion</code>. Die App wird mit <code>database_version.txt</code> ausgeliefert (aktuell <code>3</code>). Ist deine Version bei der Anmeldung niedriger, laufen die ausstehenden Bereinigungsschritte einmal und deine Version wird erhöht. Konten mit aktueller Version führen keinen Migrationscode aus. Version 2 entfernt die alte, für den Server lesbare Kopie deiner Speicher-Zugangsdaten (verschlüsselt mit <code>ENCRYPTION_KEY</code>), nachdem dein Browser sie mit deinem Vault-Schlüssel versiegelt hat.',
       storage_locked_title: 'Dein Speicher ist gesperrt',
       storage_locked_msg:
         'Zu deiner Sicherheit hält websidian deine Speicher-Zugangsdaten nur, solange du angemeldet bist, und diese Anmeldung kann sie nicht mehr öffnen. Bitte melde dich erneut an, um weiterzumachen.',
