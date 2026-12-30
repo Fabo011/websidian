@@ -5,11 +5,14 @@ import { LocalStorageProvider } from './local-storage.provider';
 import { S3StorageProvider } from './s3-storage.provider';
 import { StorageResolver } from './storage-resolver.service';
 import { WebdavStorageProvider } from './webdav-storage.provider';
+import { runWithStorageSession } from './session/storage-session.context';
+import { StorageLockedException } from './session/storage-locked.exception';
 
 function makeResolver(options: {
   userStorageEnabled: boolean;
   storage?: Record<string, unknown>;
   users?: Partial<Record<'findByStorageId', jest.Mock>>;
+  sessions?: { idOf: jest.Mock; open: jest.Mock };
 }): {
   resolver: StorageResolver;
   users: { findByStorageId: jest.Mock };
@@ -30,6 +33,7 @@ function makeResolver(options: {
     config,
     users as unknown as UsersService,
     local,
+    (options.sessions ?? { idOf: jest.fn(), open: jest.fn() }) as never,
   );
   return { resolver, users, local };
 }
@@ -148,6 +152,73 @@ describe('StorageResolver', () => {
       resolver.invalidate('sid');
       const second = await resolver.getForStorageId('sid');
       expect(second).not.toBe(first);
+    });
+  });
+
+  describe('end-to-end sealed storage', () => {
+    const DAV = {
+      driver: 'webdav',
+      webdav: { url: 'https://dav.example', username: 'u', password: 'p' },
+    };
+    const HANDLE = 'a'.repeat(32) + '.' + 'k'.repeat(43);
+
+    function sealedResolver(open: jest.Mock) {
+      const sessions = {
+        idOf: jest.fn((h?: string) => (h ? 'a'.repeat(32) : null)),
+        open,
+      };
+      const made = makeResolver({ userStorageEnabled: true, sessions });
+      made.users.findByStorageId.mockResolvedValue({
+        storageSealed: 'BLOB',
+        storageConfig: null,
+      });
+      return { ...made, sessions };
+    }
+
+    it('is locked (423) without a storage session', async () => {
+      const { resolver } = sealedResolver(jest.fn());
+      await expect(resolver.getForStorageId('sid')).rejects.toMatchObject({
+        status: 423,
+      });
+    });
+
+    it('is locked when the session cannot be opened', async () => {
+      const { resolver } = sealedResolver(jest.fn().mockResolvedValue(null));
+      await expect(
+        runWithStorageSession(HANDLE, () => resolver.getForStorageId('sid')),
+      ).rejects.toBeInstanceOf(StorageLockedException);
+    });
+
+    it('builds and caches the provider from the session', async () => {
+      const open = jest
+        .fn()
+        .mockResolvedValue({ userId: 1, storageId: 'sid', config: DAV });
+      const { resolver } = sealedResolver(open);
+      const first = await runWithStorageSession(HANDLE, () =>
+        resolver.getForStorageId('sid'),
+      );
+      const second = await runWithStorageSession(HANDLE, () =>
+        resolver.getForStorageId('sid'),
+      );
+      expect(first).toBeInstanceOf(WebdavStorageProvider);
+      expect(second).toBe(first);
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(open).toHaveBeenCalledWith(HANDLE, 'sid');
+    });
+
+    it('re-opens after invalidate()', async () => {
+      const open = jest
+        .fn()
+        .mockResolvedValue({ userId: 1, storageId: 'sid', config: DAV });
+      const { resolver } = sealedResolver(open);
+      await runWithStorageSession(HANDLE, () =>
+        resolver.getForStorageId('sid'),
+      );
+      resolver.invalidate('sid');
+      await runWithStorageSession(HANDLE, () =>
+        resolver.getForStorageId('sid'),
+      );
+      expect(open).toHaveBeenCalledTimes(2);
     });
   });
 });

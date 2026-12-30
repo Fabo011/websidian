@@ -83,7 +83,7 @@ Copy `.env.example` to `.env` and adjust:
 
 | Variable             | Default              | Purpose                                          |
 | -------------------- | -------------------- | ------------------------------------------------ |
-| `USER_STORAGE_ENABLED` | `false`            | Bring-your-own storage: each user connects their own S3/WebDAV backend (set at registration, editable in the dashboard, credentials stored encrypted). When `true` the shared `STORAGE_DRIVER`/`S3_*`/`WEBDAV_*` backend is ignored, quota is self-service (default unlimited) and billing/plans are disabled. See [Bring-your-own storage](#bring-your-own-storage). |
+| `USER_STORAGE_ENABLED` | `false`            | Bring-your-own storage: each user connects their own S3/WebDAV backend (set at registration, editable in the dashboard, credentials end-to-end encrypted with the vault key). When `true` the shared `STORAGE_DRIVER`/`S3_*`/`WEBDAV_*` backend is ignored, quota is self-service (default unlimited) and billing/plans are disabled. See [Bring-your-own storage](#bring-your-own-storage). |
 | `PRIVATE_STORAGE_ALLOWLIST` | _(empty)_      | Comma-separated exact `hostname=IP` pairs that permit trusted user-provided storage hosts to resolve to RFC1918 or IPv6 ULA addresses; all other private and special addresses remain blocked. |
 | `STORAGE_QUOTA_GB`   | `8`                  | Per-user storage limit in GB (`0` = unlimited). Ignored when `USER_STORAGE_ENABLED=true` |
 | `MAX_UPLOAD_SIZE_MB` | `25`                 | Max JSON/urlencoded request body (caps a single note upload) |
@@ -250,9 +250,49 @@ keeps no default backend and each user connects **their own** storage instead.
   storage). The usage bar still shows how much space they have used.
 - **Existing accounts** without a provider see a one-time prompt to connect one
   (no need to register again).
-- Credentials are stored **encrypted at rest** (the same column encryption used
-  for TOTP secrets, governed by `ENCRYPTION_KEY`). Connection failures surface a
-  short reason; if it cannot be resolved, the user is pointed to `CONTACT_EMAIL`.
+- Credentials are **end-to-end encrypted**: the browser seals them with the
+  user's vault key before saving, so the stored copy is unreadable for the
+  server. After login the browser opens a **storage session**: it decrypts the
+  credentials and hands them over for this login only. The server keeps them
+  in `storage_sessions`, encrypted with a random per-session key that only the
+  httpOnly `wo_ss` cookie holds, and deletes them on logout or expiry (same
+  lifetime as `JWT_EXPIRES_IN`). A database dump or backup, even with
+  `ENCRYPTION_KEY`, holds nothing that opens a user's storage. Without a
+  session, storage requests answer `423 Locked` and the app reopens the
+  session or asks the user to sign in again.
+- Accounts created before this change are migrated at their next login (the
+  old server-encrypted copy is sealed in the browser, then deleted). Expired
+  trash of sealed accounts is purged when the user unlocks, not by the nightly
+  job. Managed storage is unchanged (operator credentials).
+- Connection failures surface a short reason; if it cannot be resolved, the
+  user is pointed to `CONTACT_EMAIL`.
+- Flow diagram: [`docs/architecture/diagrams/storage-credentials-flow.puml`](docs/architecture/diagrams/storage-credentials-flow.puml)
+  (rendered to `public/diagrams/storage-credentials-flow.svg`, shown in the
+  docs under Architecture).
+
+### Per-user data versions (`database_version.txt`)
+
+Every user row has a `dataVersion` (`NULL` = 1, before versioning). The app
+root ships `database_version.txt` with the version this build expects
+(currently `2`). At login (`POST /auth/2fa`) the server runs every data
+migration step between the user's version and that target, in order, and
+stores the new version after each step. Users already at the target run no
+migration code. New accounts start at the target.
+
+| Version | Step |
+| --- | --- |
+| 2 | Storage credentials sealed with the vault key; the `ENCRYPTION_KEY` copy in `users.storageConfig` is removed. The browser does the sealing during that login (`POST /api/storage-session/migrate`), so the step stays pending until then. |
+
+To add a migration: append a step to `DATA_MIGRATIONS` in
+`src/users/data-migrations/data-migrations.ts` and raise
+`database_version.txt` by one. Steps must be idempotent. The app refuses to
+start if `database_version.txt` is higher than the newest step.
+
+Clearing a column does not erase old copies everywhere: PostgreSQL keeps old
+row versions until `VACUUM` (autovacuum, or `VACUUM (FULL) users;`), and
+existing database backups still contain them. For the strongest guarantee,
+rotate backups and ask users to change their storage password or access key
+once.
 
 In this mode the shared `STORAGE_DRIVER` / `S3_*` / `WEBDAV_*` settings and
 billing/plans (`STORAGE_QUOTA_GB`, Stripe) are ignored.
@@ -307,8 +347,10 @@ Encrypted blobs use the format `MAGIC("WOE1") | iv(12) | ciphertext+tag`.
 > nobody (including the operator) can decrypt it for you.
 
 The separate server-side `ENCRYPTION_KEY` (`ENCRYPTION_ENABLED=true`) is used
-only to encrypt sensitive **database columns** (TOTP secrets, Stripe IDs), not
-vault content. Set a dedicated, stable value (`openssl rand -hex 32`) and back
+only to encrypt sensitive **database columns** (password hash, TOTP secrets,
+Stripe IDs, and legacy storage credentials until they are migrated), not vault
+content. Storage credentials and AI settings are sealed with the user's vault
+key instead. Set a dedicated, stable value (`openssl rand -hex 32`) and back
 it up.
 
 The **Export** feature decrypts your vault in the browser and produces a

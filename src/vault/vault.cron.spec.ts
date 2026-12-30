@@ -40,6 +40,20 @@ describe('TrashCron.purge', () => {
     expect(vault.purgeExpiredTrash).toHaveBeenCalledTimes(2);
   });
 
+  it('skips accounts with end-to-end sealed storage', async () => {
+    const { cron, vault } = makeCron(['alice', 'sealed']);
+    const all = await (
+      cron as unknown as { users: UsersService }
+    ).users.findAll();
+    all[1].storageSealed = 'BLOB';
+    (
+      cron as unknown as { users: { findAll: jest.Mock } }
+    ).users.findAll.mockResolvedValue(all);
+    await cron.purge();
+    expect(vault.purgeExpiredTrash).toHaveBeenCalledTimes(1);
+    expect(vault.purgeExpiredTrash).toHaveBeenCalledWith('alice');
+  });
+
   it('handles an empty user list', async () => {
     const { cron, vault } = makeCron([]);
     await cron.purge();

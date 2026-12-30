@@ -32,6 +32,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/views ./views
 COPY --from=build /app/public ./public
 COPY --from=build /app/package.json ./package.json
+# Data version this build migrates user rows to (src/users/data-migrations).
+COPY --from=build /app/database_version.txt ./database_version.txt
 
 # Data directory (vaults + sqlite db) is mounted as a volume.
 RUN mkdir -p /app/data

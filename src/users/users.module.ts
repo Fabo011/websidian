@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BlacklistService } from './blacklist.service';
+import { DataMigrationService } from './data-migrations/data-migration.service';
 import { BlacklistedUser } from './blacklisted-user.entity';
 import { EntitlementsService } from './entitlements.service';
 import { PrivilegedUser } from './privileged-user.entity';
@@ -15,8 +16,10 @@ import { UsersService } from './users.service';
     PrivilegedUsersService,
     BlacklistService,
     EntitlementsService,
+    DataMigrationService,
   ],
   exports: [
+    DataMigrationService,
     UsersService,
     PrivilegedUsersService,
     BlacklistService,

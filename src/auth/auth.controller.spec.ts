@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 import { User } from '../users/user.entity';
 import { AUTH_COOKIE } from './auth.constants';
+import { STORAGE_SESSION_COOKIE } from '../storage/session/storage-session.context';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 
@@ -14,6 +15,8 @@ function makeController(
   } = {},
 ): {
   controller: AuthController;
+  sessions: { idOf: jest.Mock; destroy: jest.Mock };
+  resolver: { forgetSession: jest.Mock };
   auth: {
     register: jest.Mock;
     validateCredentials: jest.Mock;
@@ -34,9 +37,22 @@ function makeController(
       jwtExpiresIn: options.jwtExpiresIn ?? '7d',
     }),
   } as unknown as ConfigService;
+  const sessions = {
+    idOf: jest.fn().mockReturnValue('a'.repeat(32)),
+    destroy: jest.fn().mockResolvedValue(undefined),
+  };
+  const resolver = { forgetSession: jest.fn() };
   return {
-    controller: new AuthController(auth as unknown as AuthService, config),
+    controller: new AuthController(
+      auth as unknown as AuthService,
+      config,
+      sessions as never,
+      resolver as never,
+      { runForUser: jest.fn().mockResolvedValue(2) } as never,
+    ),
     auth,
+    sessions,
+    resolver,
   };
 }
 
@@ -182,10 +198,22 @@ describe('AuthController', () => {
     });
   });
 
-  it('logout clears the auth cookie', () => {
-    const { controller } = makeController();
+  it('logout clears the auth and storage-session cookies', async () => {
+    const { controller, sessions } = makeController();
     const res = makeRes();
-    expect(controller.logout({} as Request, res)).toEqual({ ok: true });
-    expect(res.cleared).toEqual([AUTH_COOKIE]);
+    await expect(controller.logout({} as Request, res)).resolves.toEqual({
+      ok: true,
+    });
+    expect(res.cleared).toEqual([AUTH_COOKIE, STORAGE_SESSION_COOKIE]);
+    expect(sessions.destroy).not.toHaveBeenCalled();
+  });
+
+  it("logout destroys this login's storage session", async () => {
+    const { controller, sessions, resolver } = makeController();
+    const res = makeRes();
+    const req = { cookies: { [STORAGE_SESSION_COOKIE]: 'h' } } as never;
+    await controller.logout(req, res);
+    expect(sessions.destroy).toHaveBeenCalledWith('h');
+    expect(resolver.forgetSession).toHaveBeenCalledWith('a'.repeat(32));
   });
 });

@@ -25,10 +25,18 @@ import { AppConfig } from '../config/configuration';
 import { StorageConfigDto } from '../storage/dto/storage-config.dto';
 import {
   buildUserProvider,
+  dtoToUserConfig,
+  hasStorageConfigured,
   mapStorageError,
   probeProvider,
   UserStorageConfig,
 } from '../storage/storage-config';
+import { currentStorageHandle } from '../storage/session/storage-session.context';
+import {
+  clearStorageCookie,
+  setStorageCookie,
+} from '../storage/session/storage-session.cookie';
+import { StorageSessionService } from '../storage/session/storage-session.service';
 import { StorageResolver } from '../storage/storage-resolver.service';
 import { BlacklistService } from '../users/blacklist.service';
 import { EntitlementsService } from '../users/entitlements.service';
@@ -54,6 +62,7 @@ export class AccountController {
     private readonly billing: BillingService,
     private readonly config: ConfigService,
     private readonly storageResolver: StorageResolver,
+    private readonly storageSessions: StorageSessionService,
   ) {}
 
   private get app(): AppConfig {
@@ -65,7 +74,7 @@ export class AccountController {
   async account(@CurrentUser() user: AuthenticatedUser) {
     const userStorage = this.app.userStorageEnabled;
     let dbUser = await this.users.findByUsername(user.username);
-    const storageConfigured = Boolean(dbUser?.storageConfig);
+    const storageConfigured = hasStorageConfigured(dbUser);
     // Managed users store on the app's own S3 backend, so they are billed and
     // quota-limited exactly like a normal hosted account — unlike bring-your-own
     // (s3/webdav) users, who manage their own storage with a self-set cap.
@@ -250,12 +259,20 @@ export class AccountController {
     const dbUser = await this.users.findByUsername(user.username);
     const base = {
       enabled: this.app.userStorageEnabled,
-      configured: Boolean(dbUser?.storageConfig),
+      configured: hasStorageConfigured(dbUser),
       contactEmail: this.app.pricing.contactEmail || '',
       quotaGb: this.bytesToGb(this.userQuotaBytes(dbUser ?? null)),
       // Whether the managed (app-hosted S3) option may be offered to this user.
       managedAvailable: this.app.managedStorageAvailable,
     };
+    if (dbUser?.storageSealed) {
+      // End-to-end sealed: only the browser can decrypt this (vault key).
+      return {
+        ...base,
+        driver: dbUser.storageDriver as 's3' | 'webdav',
+        sealed: dbUser.storageSealed,
+      };
+    }
     if (!dbUser?.storageConfig) {
       return { ...base, driver: null };
     }
@@ -302,7 +319,7 @@ export class AccountController {
     }
     return this.probe(
       dbUser,
-      this.mergeSecrets(dbUser, this.toUserConfig(dto)),
+      await this.mergeSecrets(dbUser, dtoToUserConfig(dto)),
     );
   }
 
@@ -316,13 +333,22 @@ export class AccountController {
   async saveStorage(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: StorageConfigDto,
+    @Res({ passthrough: true }) res: Response,
   ) {
     this.assertManagedAllowed(dto);
     const dbUser = await this.users.findByUsername(user.username);
     if (!dbUser) {
       throw new UnauthorizedException('Account no longer exists.');
     }
-    const cfg = this.mergeSecrets(dbUser, this.toUserConfig(dto));
+    // Own storage in bring-your-own mode is end-to-end sealed: the browser
+    // sends the vault-key-encrypted copy, the server only tests and stores it.
+    const sealOwn = this.app.userStorageEnabled && dto.driver !== 'managed';
+    if (sealOwn && !dto.sealed) {
+      throw new BadRequestException(
+        'Please reload the page: your storage credentials must be encrypted in the browser.',
+      );
+    }
+    const cfg = await this.mergeSecrets(dbUser, dtoToUserConfig(dto));
     const result = await this.probe(dbUser, cfg);
     if (!result.ok) {
       return result;
@@ -336,47 +362,40 @@ export class AccountController {
         : dto.quotaGb && dto.quotaGb > 0
           ? Math.round(dto.quotaGb * GIB)
           : null;
-    await this.users.setStorageConfig(
-      dbUser,
-      cfg.driver,
-      JSON.stringify(cfg),
-      quotaBytes,
-    );
+    if (sealOwn && cfg.driver !== 'managed') {
+      await this.users.setSealedStorage(
+        dbUser,
+        cfg.driver,
+        dto.sealed!,
+        quotaBytes,
+      );
+    } else {
+      await this.users.setStorageConfig(
+        dbUser,
+        cfg.driver,
+        JSON.stringify(cfg),
+        quotaBytes,
+      );
+    }
     this.storageResolver.invalidate(dbUser.storageId);
+    // Old sessions carry the old credentials: replace them.
+    await this.storageSessions.destroyForUser(dbUser.id);
+    if (sealOwn && cfg.driver !== 'managed') {
+      const handle = await this.storageSessions.create(
+        dbUser.id,
+        dbUser.storageId,
+        cfg,
+      );
+      setStorageCookie(
+        res,
+        handle,
+        this.app.cookieSecure,
+        this.storageSessions.lifetimeMs,
+      );
+    } else {
+      clearStorageCookie(res);
+    }
     return { ok: true };
-  }
-
-  /** Map the validated DTO into the internal {@link UserStorageConfig}. */
-  private toUserConfig(dto: StorageConfigDto): UserStorageConfig {
-    if (dto.driver === 'managed') {
-      return { driver: 'managed' };
-    }
-    if (dto.driver === 's3') {
-      const s = dto.s3!;
-      return {
-        driver: 's3',
-        s3: {
-          endpoint: s.endpoint,
-          region: s.region,
-          bucket: s.bucket,
-          accessKeyId: s.accessKeyId,
-          secretAccessKey: s.secretAccessKey,
-          forcePathStyle: s.forcePathStyle ?? true,
-          prefix: s.prefix,
-        },
-      };
-    }
-    const w = dto.webdav!;
-    return {
-      driver: 'webdav',
-      webdav: {
-        url: w.url,
-        username: w.username ?? '',
-        password: w.password ?? '',
-        authType: w.authType ?? 'auto',
-        basePath: w.basePath,
-      },
-    };
   }
 
   /**
@@ -384,14 +403,26 @@ export class AccountController {
    * re-typing it (the GET endpoint never returns secrets, so a blank field on a
    * same-driver edit means "keep the existing one").
    */
-  private mergeSecrets(user: User, cfg: UserStorageConfig): UserStorageConfig {
-    if (!user.storageConfig) {
-      return cfg;
+  private async mergeSecrets(
+    user: User,
+    cfg: UserStorageConfig,
+  ): Promise<UserStorageConfig> {
+    let existing: UserStorageConfig | null = null;
+    if (user.storageSealed) {
+      // Sealed: the only readable copy is this login's storage session.
+      const open = await this.storageSessions.open(
+        currentStorageHandle(),
+        user.storageId,
+      );
+      existing = open && open.userId === user.id ? open.config : null;
+    } else if (user.storageConfig) {
+      try {
+        existing = JSON.parse(user.storageConfig) as UserStorageConfig;
+      } catch {
+        existing = null;
+      }
     }
-    let existing: UserStorageConfig;
-    try {
-      existing = JSON.parse(user.storageConfig) as UserStorageConfig;
-    } catch {
+    if (!existing) {
       return cfg;
     }
     if (
@@ -472,12 +503,14 @@ export class AccountController {
     // Delete vault data first; if that fails we keep the account intact. In
     // bring-your-own-storage mode there is nothing on our side to delete when no
     // provider was ever connected, so skip the (failing) storage call.
-    if (!this.app.userStorageEnabled || user.storageConfig) {
+    if (!this.app.userStorageEnabled || hasStorageConfigured(user)) {
       await this.vault.deleteUserData(user.username);
     }
+    await this.storageSessions.destroyForUser(user.id);
     await this.users.remove(user);
 
     res.clearCookie(AUTH_COOKIE, { path: '/' });
+    clearStorageCookie(res);
     return { ok: true };
   }
 }

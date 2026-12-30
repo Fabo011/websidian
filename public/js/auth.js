@@ -82,6 +82,23 @@ async function unlockAfter2fa(res) {
   }
 }
 
+/**
+ * The app sends the user here when the login (and with it the storage
+ * session) has ended. Say so, so the redirect is not a surprise.
+ */
+function showSessionEnded() {
+  const box = document.getElementById('session-ended');
+  if (!box) return;
+  let ended = false;
+  try {
+    ended = sessionStorage.getItem('wo_session_ended') === '1';
+    sessionStorage.removeItem('wo_session_ended');
+  } catch (e) {
+    ended = false;
+  }
+  box.hidden = !ended;
+}
+
 // Held only in memory between entering the password and completing 2FA, so the
 // vault key can be unlocked once the second factor succeeds.
 let pendingPassword = '';
@@ -91,6 +108,7 @@ function initLogin() {
   if (!loginForm) return;
   const totpForm = document.getElementById('totp-form');
   const loginError = document.getElementById('login-error');
+  showSessionEnded();
 
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -291,11 +309,16 @@ function initStorageStep() {
     finish.disabled = true;
     try {
       const selection = form.collect();
+      // Own storage credentials are encrypted here with the vault key before
+      // they are saved, so the server cannot read the stored copy.
+      const body = window.WOStorageSeal
+        ? await window.WOStorageSeal.withSealed(selection)
+        : selection;
       const res = await fetch('/api/account/storage', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify(selection),
+        body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {

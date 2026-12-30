@@ -17,26 +17,24 @@ import { CurrentUser } from './current-user.decorator';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TotpDto } from './dto/totp.dto';
+import { STORAGE_SESSION_COOKIE } from '../storage/session/storage-session.context';
+import { clearStorageCookie } from '../storage/session/storage-session.cookie';
+import { StorageSessionService } from '../storage/session/storage-session.service';
+import { StorageResolver } from '../storage/storage-resolver.service';
+import { parseDurationMs } from '../common/duration';
+import { DataMigrationService } from '../users/data-migrations/data-migration.service';
 import { PendingAuthGuard } from './guards';
 
 const TEN_MINUTES_MS = 10 * 60 * 1000;
-
-function parseDurationMs(value: string): number {
-  const match = /^(\d+)\s*([smhd])$/.exec(value.trim());
-  if (!match) {
-    return 7 * 24 * 60 * 60 * 1000;
-  }
-  const amount = parseInt(match[1], 10);
-  const unit = match[2];
-  const factor = { s: 1000, m: 60000, h: 3600000, d: 86400000 }[unit];
-  return amount * factor;
-}
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly config: ConfigService,
+    private readonly storageSessions: StorageSessionService,
+    private readonly storageResolver: StorageResolver,
+    private readonly dataMigrations: DataMigrationService,
   ) {}
 
   private get app(): AppConfig {
@@ -110,6 +108,9 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const user = await this.auth.confirmTotp(current.id, dto.code);
+    // Bring this user's stored data up to database_version.txt. A no-op for
+    // users already at the current version.
+    await this.dataMigrations.runForUser(user);
     const token = this.auth.signToken(user, 'auth');
     this.setAuthCookie(res, token);
     // Hand back the (server-opaque) wrapped vault key + KDF salt so the client
@@ -123,8 +124,17 @@ export class AuthController {
   }
 
   @Post('logout')
-  logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    // End this login's storage session: the server forgets the credentials.
+    const cookies = (req as Request & { cookies?: Record<string, string> })
+      .cookies;
+    const handle = cookies ? cookies[STORAGE_SESSION_COOKIE] : undefined;
+    if (handle) {
+      this.storageResolver.forgetSession(this.storageSessions.idOf(handle));
+      await this.storageSessions.destroy(handle).catch(() => undefined);
+    }
     res.clearCookie(AUTH_COOKIE, { path: '/' });
+    clearStorageCookie(res);
     return { ok: true };
   }
 }

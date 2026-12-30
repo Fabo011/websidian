@@ -6,6 +6,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   Min,
   ValidateIf,
@@ -94,4 +95,14 @@ export class StorageConfigDto {
   @IsNumber()
   @Min(0)
   quotaGb?: number;
+  /**
+   * The same credentials sealed in the browser with the user's vault key
+   * (base64). Stored as-is; the server cannot decrypt it. Required when saving
+   * own (s3/webdav) storage in bring-your-own mode.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(16384)
+  @Matches(/^[A-Za-z0-9+/=]+$/)
+  sealed?: string;
 }

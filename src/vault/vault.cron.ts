@@ -24,6 +24,9 @@ export class TrashCron {
     let purged = 0;
 
     for (const user of users) {
+      // End-to-end sealed storage is only reachable while its owner is signed
+      // in; its trash is purged when the storage is unlocked instead.
+      if (user.storageSealed) continue;
       try {
         purged += await this.vault.purgeExpiredTrash(user.username);
       } catch (err) {
