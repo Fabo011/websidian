@@ -4,6 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { mkdirSync } from 'fs';
 import { AccountModule } from './account/account.module';
+import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { BillingModule } from './billing/billing.module';
 import { ChatBlock } from './chat/chat-block.entity';
@@ -68,6 +69,7 @@ const ENTITIES = [
     AccountModule,
     BillingModule,
     ChatModule,
+    AiModule,
     ViewsModule,
   ],
 })

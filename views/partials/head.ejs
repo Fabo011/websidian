@@ -83,8 +83,12 @@
   // Whether end-to-end encrypted chat is enabled, set by the server from
   // CHAT_ENABLED. app.js hides the Chat UI + skips the socket when false.
   window.__WO_CHAT_ENABLED__ = <%= (typeof chatEnabled === 'undefined' || chatEnabled) ? 'true' : 'false' %>;
+  // Whether AI Mode is offered on this server, set from AI_ENABLED. The AI
+  // settings pane and the cat agent button only exist when it is true.
+  window.__WO_AI_ENABLED__ = <%= (typeof aiEnabled === 'undefined' || aiEnabled) ? 'true' : 'false' %>;
   // Junk-file glob patterns (macOS ._*, .DS_Store, …), set by the server from
   // UPLOAD_EXCLUDE_PATTERNS. The folder uploader skips matching files.
   window.__WO_UPLOAD_EXCLUDE__ = <%- JSON.stringify(typeof uploadExcludePatterns !== 'undefined' ? uploadExcludePatterns : []) %>;
 </script>
 <script src="/public/js/i18n.js?v=<%= v %>"></script>
+<script src="/public/js/i18n-ai.js?v=<%= v %>"></script>
