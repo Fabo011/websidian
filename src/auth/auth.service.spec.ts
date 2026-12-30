@@ -19,6 +19,9 @@ const KEYS: VaultKeyMaterial = {
   recoveryWrappedVaultKey: 'recovery-wrapped-key',
 };
 
+// bcrypt (cost 12) can exceed the default 5 s when the whole suite runs in
+// parallel on a busy machine.
+jest.setTimeout(30000);
 describe('AuthService', () => {
   let users: jest.Mocked<
     Pick<

@@ -15,6 +15,7 @@ import { AuthService } from './auth/auth.service';
 import { AppConfig } from './config/configuration';
 import { parseUploadExcludePatterns } from './common/upload-exclude';
 import { registerColumnEncryptor } from './storage/encrypted-column.transformer';
+import { storageSessionMiddleware } from './storage/session/storage-session.context';
 import { EncryptionService } from './storage/encryption.service';
 import { setupTus, TUS_HEADERS } from './upload/tus.setup';
 
@@ -38,6 +39,9 @@ async function bootstrap() {
   app.use(express.json({ limit: bodyLimit }));
   app.use(express.urlencoded({ extended: true, limit: bodyLimit }));
   app.use(cookieParser());
+  // Expose the storage-session cookie to the storage resolver (end-to-end
+  // sealed storage credentials, see src/storage/session).
+  app.use(storageSessionMiddleware);
 
   // Two independent rate limiters, keyed per-user (falling back to IP for
   // anonymous callers) so one abusive client cannot lock out everyone behind a

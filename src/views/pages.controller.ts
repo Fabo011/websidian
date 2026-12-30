@@ -4,6 +4,7 @@ import { Request, Response } from 'express';
 import { AUTH_COOKIE } from '../auth/auth.constants';
 import { AuthService } from '../auth/auth.service';
 import { AppConfig } from '../config/configuration';
+import { hasStorageConfigured } from '../storage/storage-config';
 import { UsersService } from '../users/users.service';
 
 @Controller()
@@ -67,7 +68,7 @@ export class PagesController {
       userStorageEnabled: this.app.userStorageEnabled,
       managedAvailable: this.app.managedStorageAvailable,
       storageConfigured: this.app.userStorageEnabled
-        ? Boolean(dbUser?.storageConfig)
+        ? hasStorageConfigured(dbUser)
         : true,
       contactEmail: this.app.pricing.contactEmail || '',
       donationLink: this.app.pricing.donationLink || '',

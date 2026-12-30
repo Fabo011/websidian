@@ -40,6 +40,7 @@ export class UsersService {
     recoverySalt: string;
     wrappedVaultKey: string;
     recoveryWrappedVaultKey: string;
+    dataVersion?: number;
   }): Promise<User> {
     const user = this.users.create({
       username: data.username,
@@ -50,6 +51,7 @@ export class UsersService {
       recoverySalt: data.recoverySalt,
       wrappedVaultKey: data.wrappedVaultKey,
       recoveryWrappedVaultKey: data.recoveryWrappedVaultKey,
+      dataVersion: data.dataVersion ?? null,
       totpEnabled: false,
       plan: 'free',
       subscriptionStatus: 'none',
@@ -80,8 +82,35 @@ export class UsersService {
   ): Promise<User> {
     user.storageDriver = driver;
     user.storageConfig = configJson;
+    user.storageSealed = null;
     user.storageQuotaBytes =
       quotaBytes && quotaBytes > 0 ? String(quotaBytes) : null;
+    return this.users.save(user);
+  }
+
+  /** Record the version a user's data has been migrated to. */
+  async setDataVersion(user: User, version: number): Promise<void> {
+    user.dataVersion = version;
+    await this.users.update({ id: user.id }, { dataVersion: version });
+  }
+
+  /**
+   * Persist own (s3/webdav) storage credentials sealed with the user's vault
+   * key. The server-readable legacy copy is cleared at the same time.
+   */
+  async setSealedStorage(
+    user: User,
+    driver: 's3' | 'webdav',
+    sealed: string,
+    quotaBytes: number | null | undefined,
+  ): Promise<User> {
+    user.storageDriver = driver;
+    user.storageSealed = sealed;
+    user.storageConfig = null;
+    if (quotaBytes !== undefined) {
+      user.storageQuotaBytes =
+        quotaBytes && quotaBytes > 0 ? String(quotaBytes) : null;
+    }
     return this.users.save(user);
   }
 

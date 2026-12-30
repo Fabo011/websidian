@@ -2,11 +2,13 @@ import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 import { AUTH_COOKIE } from '../auth/auth.constants';
+import { STORAGE_SESSION_COOKIE } from '../storage/session/storage-session.context';
 import { AuthService } from '../auth/auth.service';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { BillingService } from '../billing/billing.service';
 import { AppConfig } from '../config/configuration';
 import { StorageResolver } from '../storage/storage-resolver.service';
+import { StorageSessionService } from '../storage/session/storage-session.service';
 import { StorageProvider } from '../storage/storage.interface';
 import { BlacklistService } from '../users/blacklist.service';
 import { EntitlementsService } from '../users/entitlements.service';
@@ -25,6 +27,12 @@ const CURRENT: AuthenticatedUser = {
 
 interface Mocks {
   controller: AccountController;
+  sessions: {
+    open: jest.Mock;
+    create: jest.Mock;
+    destroyForUser: jest.Mock;
+    lifetimeMs: number;
+  };
   auth: {
     changePassword: jest.Mock;
     beginTotpReset: jest.Mock;
@@ -115,6 +123,12 @@ function makeController(
     invalidate: jest.fn(),
     globalStorageProvider: globalProvider as unknown as StorageProvider,
   };
+  const sessions = {
+    open: jest.fn().mockResolvedValue(null),
+    create: jest.fn().mockResolvedValue('h'.repeat(32) + '.k'),
+    destroyForUser: jest.fn().mockResolvedValue(undefined),
+    lifetimeMs: 1000,
+  };
   const config = {
     get: jest.fn().mockReturnValue({
       userStorageEnabled: options.userStorageEnabled ?? false,
@@ -132,8 +146,14 @@ function makeController(
     billing as unknown as BillingService,
     config,
     resolver as unknown as StorageResolver,
+    sessions as unknown as StorageSessionService,
+    {
+      ensureFromUser: jest.fn().mockResolvedValue(undefined),
+      removeAllForUser: jest.fn().mockResolvedValue(undefined),
+    } as never,
   );
   return {
+    sessions,
     controller,
     auth,
     users,
@@ -149,6 +169,10 @@ function makeController(
 function makeRes(): Response & { cleared: string[] } {
   const res = {
     cleared: [] as string[],
+    cookies: [] as Array<{ name: string; value: string }>,
+    cookie(name: string, value: string) {
+      this.cookies.push({ name, value });
+    },
     clearCookie(name: string) {
       this.cleared.push(name);
     },
@@ -316,6 +340,18 @@ describe('AccountController', () => {
   });
 
   describe('getStorage', () => {
+    it('returns the sealed blob for end-to-end sealed storage', async () => {
+      const { controller } = makeController({
+        userStorageEnabled: true,
+        user: { storageDriver: 'webdav', storageSealed: 'BLOB' },
+      });
+      await expect(controller.getStorage(CURRENT)).resolves.toMatchObject({
+        configured: true,
+        driver: 'webdav',
+        sealed: 'BLOB',
+      });
+    });
+
     it('reports unconfigured storage', async () => {
       const { controller } = makeController({ userStorageEnabled: true });
       await expect(controller.getStorage(CURRENT)).resolves.toEqual({
@@ -470,6 +506,27 @@ describe('AccountController', () => {
   });
 
   describe('saveStorage', () => {
+    it('refuses own storage without the browser-sealed copy', async () => {
+      const { controller, users } = makeController({
+        userStorageEnabled: true,
+      });
+      await expect(
+        controller.saveStorage(
+          CURRENT,
+          {
+            driver: 'webdav',
+            webdav: {
+              url: 'https://dav.example',
+              username: 'u',
+              password: 'p',
+            },
+          } as never,
+          makeRes(),
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(users.setStorageConfig).not.toHaveBeenCalled();
+    });
+
     it('does not persist credentials when the probe fails', async () => {
       const { controller, users, globalProvider, resolver } = makeController({
         managedStorageAvailable: true,
@@ -478,7 +535,11 @@ describe('AccountController', () => {
         Object.assign(new Error('nope'), { status: 404 }),
       );
       await expect(
-        controller.saveStorage(CURRENT, { driver: 'managed' } as never),
+        controller.saveStorage(
+          CURRENT,
+          { driver: 'managed' } as never,
+          makeRes(),
+        ),
       ).resolves.toEqual({ ok: false, code: 'notfound' });
       expect(users.setStorageConfig).not.toHaveBeenCalled();
       expect(resolver.invalidate).not.toHaveBeenCalled();
@@ -489,10 +550,14 @@ describe('AccountController', () => {
         managedStorageAvailable: true,
       });
       await expect(
-        controller.saveStorage(CURRENT, {
-          driver: 'managed',
-          quotaGb: 5, // ignored for managed
-        } as never),
+        controller.saveStorage(
+          CURRENT,
+          {
+            driver: 'managed',
+            quotaGb: 5, // ignored for managed
+          } as never,
+          makeRes(),
+        ),
       ).resolves.toEqual({ ok: true });
       expect(users.setStorageConfig).toHaveBeenCalledWith(
         expect.any(User),
@@ -533,7 +598,7 @@ describe('AccountController', () => {
       expect(auth.validateCredentials).toHaveBeenCalledWith('alice', 'pw');
       expect(vault.deleteUserData).toHaveBeenCalledWith('alice');
       expect(users.remove).toHaveBeenCalled();
-      expect(res.cleared).toEqual([AUTH_COOKIE]);
+      expect(res.cleared).toEqual([AUTH_COOKIE, STORAGE_SESSION_COOKIE]);
     });
 
     it('skips the storage wipe for BYO accounts that never connected storage', async () => {

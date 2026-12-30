@@ -475,7 +475,7 @@
       storage_choose_hint:
         'Choose where your encrypted vault is stored to finish — managed storage hosted by websidian, or bring your own. You can change it anytime in your dashboard.',
       storage_encrypted_note:
-        'The credentials you enter here are stored encrypted at rest — they are never saved in plaintext.',
+        'Your browser encrypts these credentials with your vault key before saving them, so websidian cannot read the stored copy. They are only used while you are signed in.',
       storage_type_managed: 'Managed storage (hosted by websidian)',
       storage_type_webdav: 'WebDAV (Nextcloud & similar)',
       storage_type_s3: 'S3-compatible object storage',
@@ -676,7 +676,7 @@
       docs_arch_li_swarm:
         '<strong>Docker Swarm</strong> for container orchestration.',
       docs_arch_li_pg:
-        '<strong>PostgreSQL</strong> database for user data; sensitive columns (TOTP, storage credentials) encrypted at rest.',
+        '<strong>PostgreSQL</strong> database for user data; sensitive columns (password hash, TOTP, billing ids) encrypted at rest. Storage credentials and AI keys are encrypted in the browser with the vault key.',
       docs_arch_li_crypto:
         '<strong>Browser WebCrypto</strong> for end-to-end encryption &mdash; all file contents are encrypted client-side (AES-256-GCM) before upload.',
       storage_h: 'Where your vault is stored',
@@ -736,7 +736,7 @@
       connect_s3_body:
         'Create a bucket and an access key pair in your provider. For Mega S4 use the S4 endpoint and its region — for example https://s3.eu-amsterdam.megas4.com and eu-amsterdam — then enter the bucket, access key ID and secret access key when connecting.',
       connect_help_contact:
-        'Stuck? Your credentials are stored encrypted and the connection test shows a precise error if something is wrong. If you cannot resolve it, contact support.',
+        'Stuck? Your credentials are encrypted with your vault key and the connection test shows a precise error if something is wrong. If you cannot resolve it, contact support.',
       arch_h: 'Architecture (for technical users)',
       arch_storage_li:
         'Bring-your-own storage — each account connects its own S3-compatible or WebDAV backend as a blind blob store for the encrypted vault contents (keyed by a random per-account ID). websidian itself stores no vault files.',
@@ -1086,7 +1086,7 @@
         'Dogs sniff things out. Cats keep secrets. Your notes are end-to-end encrypted and guarded by a cat.',
       hero_title: 'Your knowledge vault, in the browser.',
       hero_lead:
-        'websidian is an open-source, privacy-first knowledge vault you reach from any browser. Take notes, organize nested folders, sketch with Excalidraw and read PDFs — all online, with nothing to install. Everything is end-to-end encrypted in your browser, so only you can read your vault — not even the server can. Ask your notes with the Cat Agent, a private AI that can run fully on your own computer.',
+        'websidian is an open-source, privacy-first knowledge vault you reach from any browser. Take notes, organize nested folders, sketch with Excalidraw and read PDFs — all online, with nothing to install. Everything is end-to-end encrypted in your browser, so only you can read your vault — not even the server can. The Cat Agent, a private AI that can run fully on your own computer, answers questions about your notes and creates, edits, renames or deletes them for you.',
       hero_open: 'Open your vault',
       hero_create_free: 'Create a free account',
       hero_selfhost: 'Self-hosting',
@@ -1104,7 +1104,7 @@
         'Access is protected by your account with required two-factor authentication (2FA). Privacy comes first — no tracking, no analytics.',
       card_enc_h: 'Zero-knowledge encryption',
       card_enc_p:
-        'Your notes, drawings and files are encrypted in your browser with AES-256-GCM. The server only ever receives ciphertext, so nobody — not even us — can read your vault.',
+        'Your notes, drawings and files are encrypted in your browser with AES-256-GCM. The server only ever receives ciphertext, so nobody — not even us — can read your vault. Your storage credentials and AI keys are encrypted the same way.',
       card_oss_h: 'Open source',
       card_oss_p:
         'The full source code is public. Use the hosted version or self-host it yourself from the published container image.',
@@ -1793,7 +1793,7 @@
       storage_choose_hint:
         'Wähle zum Abschluss, wo dein verschlüsselter Tresor gespeichert wird — verwalteter Speicher von websidian oder dein eigener. Du kannst dies jederzeit im Dashboard ändern.',
       storage_encrypted_note:
-        'Die hier eingegebenen Zugangsdaten werden verschlüsselt gespeichert — niemals im Klartext.',
+        'Dein Browser verschlüsselt diese Zugangsdaten mit deinem Vault-Schlüssel, bevor sie gespeichert werden. websidian kann die gespeicherte Kopie nicht lesen. Sie werden nur genutzt, solange du angemeldet bist.',
       storage_type_managed: 'Verwalteter Speicher (gehostet von websidian)',
       storage_type_webdav: 'WebDAV (Nextcloud & ähnliche)',
       storage_type_s3: 'S3-kompatibler Objektspeicher',
@@ -1999,7 +1999,7 @@
       docs_arch_li_swarm:
         '<strong>Docker Swarm</strong> für die Container-Orchestrierung.',
       docs_arch_li_pg:
-        '<strong>PostgreSQL</strong>-Datenbank für Nutzerdaten; sensible Spalten (TOTP, Speicher-Zugangsdaten) ruhend verschlüsselt.',
+        '<strong>PostgreSQL</strong>-Datenbank für Nutzerdaten; sensible Spalten (Passwort-Hash, TOTP, Abrechnungs-IDs) ruhend verschlüsselt. Speicher-Zugangsdaten und KI-Schlüssel werden im Browser mit dem Vault-Schlüssel verschlüsselt.',
       docs_arch_li_crypto:
         '<strong>Browser-WebCrypto</strong> für Ende-zu-Ende-Verschlüsselung &mdash; alle Dateiinhalte werden clientseitig (AES-256-GCM) vor dem Upload verschlüsselt.',
       storage_h: 'Wo dein Tresor gespeichert wird',
@@ -2061,7 +2061,7 @@
       connect_s3_body:
         'Erstelle bei deinem Anbieter einen Bucket und ein Zugangsschlüssel-Paar. Für Mega S4 den S4-Endpunkt und seine Region verwenden — z. B. https://s3.eu-amsterdam.megas4.com und eu-amsterdam — und beim Verbinden Bucket, Access Key ID und Secret Access Key eingeben.',
       connect_help_contact:
-        'Hängst du fest? Deine Zugangsdaten werden verschlüsselt gespeichert und der Verbindungstest zeigt eine genaue Fehlermeldung. Wenn du es nicht lösen kannst, kontaktiere den Support.',
+        'Hängst du fest? Deine Zugangsdaten werden mit deinem Vault-Schlüssel verschlüsselt und der Verbindungstest zeigt eine genaue Fehlermeldung. Wenn du es nicht lösen kannst, kontaktiere den Support.',
       arch_h: 'Architektur (für technische Nutzer)',
       arch_storage_li:
         'Eigener Speicher — jedes Konto verbindet sein eigenes S3-kompatibles oder WebDAV-Backend als blinden Blob-Speicher für die verschlüsselten Tresorinhalte (per zufälliger Konto-ID adressiert). websidian selbst speichert keine Tresordateien.',
@@ -2411,7 +2411,7 @@
         'Hunde schnüffeln. Katzen schweigen. Deine Notizen sind Ende-zu-Ende-verschlüsselt und bewacht von einer Katze.',
       hero_title: 'Dein Wissens-Tresor – im Browser.',
       hero_lead:
-        'websidian ist ein quelloffener, datenschutzorientierter Wissens-Tresor, den du aus jedem Browser erreichst. Notizen schreiben, verschachtelte Ordner organisieren, mit Excalidraw skizzieren und PDFs lesen – alles online, ohne Installation. Alles wird Ende-zu-Ende in deinem Browser verschlüsselt, sodass nur du deinen Tresor lesen kannst – nicht einmal der Server. Frag deine Notizen mit dem Katzen-Agenten, einer privaten KI, die komplett auf deinem eigenen Computer laufen kann.',
+        'websidian ist ein quelloffener, datenschutzorientierter Wissens-Tresor, den du aus jedem Browser erreichst. Notizen schreiben, verschachtelte Ordner organisieren, mit Excalidraw skizzieren und PDFs lesen – alles online, ohne Installation. Alles wird Ende-zu-Ende in deinem Browser verschlüsselt, sodass nur du deinen Tresor lesen kannst – nicht einmal der Server. Der Katzen-Agent, eine private KI, die komplett auf deinem eigenen Computer laufen kann, beantwortet Fragen zu deinen Notizen und erstellt, bearbeitet, benennt oder löscht sie für dich.',
       hero_open: 'Tresor öffnen',
       hero_create_free: 'Kostenloses Konto erstellen',
       hero_selfhost: 'Self-Hosting',
@@ -2429,7 +2429,7 @@
         'Der Zugang ist durch dein Konto mit erforderlicher Zwei-Faktor-Authentifizierung (2FA) geschützt. Datenschutz steht an erster Stelle – kein Tracking, keine Analyse.',
       card_enc_h: 'Zero-Knowledge-Verschlüsselung',
       card_enc_p:
-        'Deine Notizen, Zeichnungen und Dateien werden in deinem Browser mit AES-256-GCM verschlüsselt. Der Server erhält ausschließlich Chiffretext, sodass niemand – auch wir nicht – deinen Tresor lesen kann.',
+        'Deine Notizen, Zeichnungen und Dateien werden in deinem Browser mit AES-256-GCM verschlüsselt. Der Server erhält ausschließlich Chiffretext, sodass niemand – auch wir nicht – deinen Tresor lesen kann. Deine Speicher-Zugangsdaten und KI-Schlüssel werden genauso verschlüsselt.',
       card_oss_h: 'Open Source',
       card_oss_p:
         'Der gesamte Quellcode ist öffentlich. Nutze die gehostete Version oder betreibe es selbst über das veröffentlichte Container-Image.',

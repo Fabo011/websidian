@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -12,6 +13,7 @@ import { authenticator } from 'otplib';
 import * as QRCode from 'qrcode';
 import { AppConfig } from '../config/configuration';
 import { User } from '../users/user.entity';
+import { DataMigrationService } from '../users/data-migrations/data-migration.service';
 import { UsersService } from '../users/users.service';
 import { JwtPayload } from './auth.types';
 
@@ -39,6 +41,7 @@ export class AuthService {
     private readonly users: UsersService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    @Optional() private readonly dataMigrations?: DataMigrationService,
   ) {}
 
   private get app(): AppConfig {
@@ -91,6 +94,8 @@ export class AuthService {
       recoverySalt: keys.recoverySalt,
       wrappedVaultKey: keys.wrappedVaultKey,
       recoveryWrappedVaultKey: keys.recoveryWrappedVaultKey,
+      // New accounts start in the current data shape: nothing to migrate.
+      dataVersion: this.dataMigrations?.newUserVersion(),
     });
 
     const otpauthUrl = authenticator.keyuri(normalized, TOTP_ISSUER, secret);

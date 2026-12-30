@@ -1,0 +1,172 @@
+/*
+ * Settings → File storage and Settings → AI: every group is a card, so status,
+ * current connection, other connections, "+ Add" and the remaining options
+ * are visually separate. Option pickers are card grids that collapse to one
+ * column on phones.
+ */
+.settings-pane[data-pane="storage"] .settings-group,
+.settings-pane[data-pane="ai"] .settings-group {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0 0 12px;
+  background: var(--bg-elevated);
+}
+.settings-pane[data-pane="storage"] .settings-group:first-of-type,
+.settings-pane[data-pane="ai"] .settings-group:first-of-type { padding-top: 14px; }
+.settings-pane .sc-card-quiet { background: transparent; border-style: dashed; }
+.sc-root { display: block; }
+.sc-root[hidden], .sc-card[hidden] { display: none; }
+
+/* Status line (connected / not connected) */
+.sc-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.sc-status-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.sc-status-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sc-status-text strong { font-size: 15px; overflow-wrap: anywhere; }
+.sc-status-text .settings-hint { margin: 0; }
+.sc-status.is-connected { border-color: #1f8b4c55; background: #1f8b4c1a; }
+.sc-status.is-connected .sc-status-dot { background: #1f8b4c; box-shadow: 0 0 0 3px #1f8b4c33; }
+.sc-status.is-disconnected { border-color: #d9930b55; background: #d9930b1a; }
+.sc-status.is-disconnected .sc-status-dot { background: #d9930b; box-shadow: 0 0 0 3px #d9930b33; }
+.ai-mode-switch { margin-bottom: 10px; }
+#ai-mode-status { margin-bottom: 8px; }
+
+/* Connection cards */
+.sc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sc-conn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.sc-conn.is-active { border-color: var(--accent); }
+.sc-conn-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 240px; }
+.sc-conn-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sc-conn-title strong { overflow-wrap: anywhere; }
+.sc-conn-desc { color: var(--text); font-size: 13px; overflow-wrap: anywhere; }
+.sc-conn-meta { color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.sc-conn-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sc-conn-actions button { min-height: 36px; }
+
+/* "+ Add" button */
+.sc-add-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.sc-add-btn[hidden] { display: none; }
+
+/* Option cards (providers, AI connection types, step 3 choices) */
+.sc-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.sc-options[hidden] { display: none; }
+.sc-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+.sc-option[hidden] { display: none; }
+.sc-option:hover, .sc-option:focus-visible { border-color: var(--accent); outline: none; }
+.sc-option:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.sc-option input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+.sc-option { position: relative; }
+.sc-option-title { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.sc-option-text { font-size: 13px; color: var(--text-muted); }
+.sc-other-toggle {
+  background: none;
+  border: none;
+  padding: 6px 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Wizard */
+.sc-wizard { margin-top: 4px; }
+.sc-wizard[hidden], .sc-step[hidden] { display: none; }
+.sc-wizard-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sc-wizard-title { margin: 0; font-size: 15px; }
+.sc-steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; counter-reset: sc; }
+.sc-steps li {
+  counter-increment: sc;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.sc-steps li[hidden] { display: none; }
+.sc-steps li::before { content: counter(sc) ". "; }
+.sc-steps li.is-current { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.sc-steps li.is-done { color: var(--text); }
+.sc-step { margin-top: 12px; }
+/* The provider is chosen in step 1, so the driver radios are not needed. */
+.sc-wizard .storage-type { display: none; }
+.sc-wizard-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+.sc-wizard-actions button { min-height: 40px; }
+.sc-wizard-actions button[hidden] { display: none; }
+.sc-progress { margin: 10px 0; }
+.sc-progress[hidden] { display: none; }
+.sc-safe-note { display: flex; gap: 8px; align-items: flex-start; }
+#sc-conflict { display: flex; gap: 8px; }
+#sc-conflict[hidden] { display: none; }
+#sc-conflict p { margin: 0 0 6px; }
+
+/* Phones */
+@media (max-width: 700px) {
+  .settings-pane[data-pane="storage"] .settings-group,
+  .settings-pane[data-pane="ai"] .settings-group { padding: 12px; border-radius: 10px; }
+  .sc-options { grid-template-columns: 1fr; }
+  .sc-wizard-head { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 480px) {
+  .sc-add-btn,
+  .sc-wizard-actions button,
+  .sc-conn-actions button { flex: 1 1 100%; width: 100%; justify-content: center; }
+  .sc-wizard-actions { flex-direction: column-reverse; }
+}
+@media (pointer: coarse) {
+  .sc-conn-actions button, .sc-option { min-height: 44px; }
+}
+
+/* Polish */
+.settings-pane .settings-group.sc-status-card { padding: 0; border: none; background: none; }
+.sc-conn-actions .btn-primary, .sc-conn-actions .btn-ghost { width: auto; }
+.sc-add-btn { width: auto; }
+/* Presets already explain the provider; hide the generic form help. */
+.sc-wizard .storage-driver-fields > p.muted,
+.sc-wizard .storage-help-links { display: none; }
+.sc-add-title { margin: 0 0 4px; font-size: 15px; }
+@media (max-width: 480px) {
+  .sc-add-btn, .sc-conn-actions .btn-primary, .sc-conn-actions .btn-ghost { width: 100%; }
+}

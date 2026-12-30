@@ -45,11 +45,7 @@
     el('ai-locked-note').hidden = !st.locked;
     el('ai-models-group').classList.toggle('ai-disabled', !st.userEnabled);
 
-    const list = el('ai-provider-list');
-    list.textContent = '';
-    const active = S.provider();
-    for (const p of st.config.providers) list.appendChild(providerRow(p, active));
-    el('ai-provider-empty').hidden = st.config.providers.length > 0;
+    renderList();
 
     const sBtn = el('ai-server-btn');
     sBtn.hidden = !st.serverModel;
@@ -75,6 +71,93 @@
     });
   }
 
+  function renderList() {
+    const st = S.state;
+    const list = el('ai-provider-list');
+    if (!list) return;
+    list.textContent = '';
+    const current = el('ai-current');
+    current.textContent = '';
+    const active = S.provider();
+    // Current connection on top, the rest below.
+    if (active) current.appendChild(providerRow(active, active));
+    const others = st.config.providers.filter((p) => !active || p.id !== active.id);
+    for (const p of others) list.appendChild(providerRow(p, active));
+    el('ai-others-group').hidden = others.length === 0;
+    el('ai-provider-empty').hidden = Boolean(active);
+    renderModeStatus(active);
+    // Spell out what "not reachable" means for the model in use.
+    const note = el('ai-conn-note');
+    const live = active && window.WOAiStatus ? window.WOAiStatus.get(active.id) : null;
+    note.hidden = !(live && live.status === 'offline');
+    if (!note.hidden) note.textContent = t('ai_conn_offline_msg', { name: active.name || active.baseUrl });
+  }
+
+  /** Status line in the AI Mode card: on/off, and is the model reachable? */
+  function renderModeStatus(active) {
+    const box = el('ai-mode-status');
+    if (!box) return;
+    const st = S.state;
+    const live = active && window.WOAiStatus ? window.WOAiStatus.get(active.id) : null;
+    let cls = 'is-disconnected';
+    let title = t('ai_mode_off');
+    let sub = t('ai_mode_off_hint');
+    if (st.userEnabled && !active) {
+      title = t('ai_mode_on_nomodel');
+      sub = t('ai_mode_on_nomodel_hint');
+    } else if (st.userEnabled && active) {
+      const name = active.name || active.baseUrl;
+      if (live && live.status === 'offline') {
+        title = t('ai_mode_offline', { name });
+        sub = t('ai_conn_offline_msg', { name });
+      } else if (live && live.status === 'online' && !live.error) {
+        cls = 'is-connected';
+        title = t('ai_mode_connected', { name });
+        sub = active.model || '';
+      } else {
+        cls = 'is-unknown';
+        title = t('ai_mode_checking', { name });
+        sub = active.model || '';
+      }
+    }
+    box.classList.remove('is-unknown', 'is-connected', 'is-disconnected');
+    box.classList.add(cls);
+    el('ai-mode-status-title').textContent = title;
+    el('ai-mode-status-sub').textContent = sub;
+  }
+
+  /** Live badge: reachable right now? Falls back to the saved test result. */
+  function liveBadge(p) {
+    const live = window.WOAiStatus ? window.WOAiStatus.get(p.id) : { status: 'unknown' };
+    const badge = document.createElement('span');
+    let cls = 'is-warn';
+    let key = 'ai_status_untested';
+    if (live.status === 'online') {
+      cls = live.error ? 'is-warn' : 'is-ok';
+      key = live.error ? 'ai_conn_model_missing' : 'ai_conn_online';
+    } else if (live.status === 'offline') {
+      cls = 'is-bad';
+      key = 'ai_conn_offline';
+    } else if (live.status === 'checking') {
+      cls = '';
+      key = 'ai_conn_checking';
+    } else if (U.providerReady(p)) {
+      cls = 'is-ok';
+      key = 'ai_status_ready';
+    }
+    badge.className = 'ai-badge ' + cls;
+    badge.textContent = t(key);
+    if (live.at) badge.title = t('ai_conn_checked', { time: new Date(live.at).toLocaleTimeString() });
+    return badge;
+  }
+
+  function checkAll() {
+    if (!window.WOAiStatus) return;
+    for (const p of S.state.config.providers) {
+      if (U.providerReady(p)) window.WOAiStatus.check(p, { force: true });
+    }
+  }
+
   function providerRow(p, active) {
     const li = document.createElement('li');
     li.className = 'ai-provider' + (active && active.id === p.id ? ' is-active' : '');
@@ -85,15 +168,15 @@
     const meta = document.createElement('span');
     meta.className = 'ai-provider-meta';
     meta.textContent = (p.model || t('ai_no_model')) + (p.relay ? ' · ' + t('ai_via_server') : '');
-    const badge = document.createElement('span');
-    badge.className = 'ai-badge ' + (U.providerReady(p) ? 'is-ok' : 'is-warn');
-    badge.textContent = U.providerReady(p) ? t('ai_status_ready') : t('ai_status_untested');
-    info.append(name, meta, badge);
+    info.append(name, meta, liveBadge(p));
 
     const actions = document.createElement('div');
     actions.className = 'ai-provider-btns';
     if (!(active && active.id === p.id)) {
       actions.appendChild(button('ai_use_btn', () => setActive(p.id)));
+    }
+    if (U.providerReady(p) && window.WOAiStatus) {
+      actions.appendChild(button('ai_conn_retry', () => window.WOAiStatus.check(p, { force: true })));
     }
     actions.appendChild(button('ai_edit_btn', () => openForm(p)));
     actions.appendChild(button('ai_remove_btn', () => removeProvider(p), true));
@@ -137,7 +220,10 @@
     el('ai-f-models').textContent = '';
     setStatus('');
     updateLocalHint();
+    showAddOptions(false);
     form.hidden = false;
+    el('ai-add-toggle').hidden = true;
+    form.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     (fixed ? el('ai-f-model') : el('ai-f-name')).focus();
     if (fixed) testConnection(true);
   }
@@ -145,6 +231,17 @@
   function closeForm() {
     el('ai-provider-form').hidden = true;
     editingId = null;
+    showAddOptions(false);
+  }
+
+  /** "+ Add new AI connection" reveals the option cards. */
+  function showAddOptions(on) {
+    const opts = el('ai-add-options');
+    const btn = el('ai-add-toggle');
+    if (!opts || !btn) return;
+    opts.hidden = !on;
+    btn.hidden = on || !el('ai-provider-form').hidden;
+    btn.setAttribute('aria-expanded', on ? 'true' : 'false');
   }
 
   function setStatus(text, kind) {
@@ -363,6 +460,7 @@
       startOpenRouter().catch((err) => flash(errorMessage(err)));
     });
     el('ai-add-custom').addEventListener('click', () => openForm(null));
+    el('ai-add-toggle').addEventListener('click', () => showAddOptions(true));
     el('ai-server-btn').addEventListener('click', () => {
       const existing = S.state.config.providers.find((x) => x.type === 'server');
       openForm(
@@ -379,7 +477,10 @@
     });
     el('ai-provider-form').addEventListener('submit', saveForm);
     el('ai-f-test').addEventListener('click', () => testConnection(false));
-    el('ai-f-cancel').addEventListener('click', closeForm);
+    el('ai-f-cancel').addEventListener('click', () => {
+      closeForm();
+      el('ai-add-toggle').hidden = false;
+    });
     el('ai-f-url').addEventListener('input', updateLocalHint);
     el('ai-web-toggle').addEventListener('change', (e) => {
       const on = e.target.checked;
@@ -424,6 +525,14 @@
     if (!S.state.serverEnabled || !el('ai-enabled-toggle')) return;
     wire();
     S.onChange(render);
+    if (window.WOAiStatus) window.WOAiStatus.onChange(renderList);
+    // Check every model whenever the AI pane comes into view.
+    const pane = el('ai-enabled-toggle').closest('.settings-pane');
+    if (pane && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(() => {
+        if (!pane.hidden) checkAll();
+      }).observe(pane, { attributes: true, attributeFilter: ['hidden'] });
+    }
     document.addEventListener('wo-langchange', render);
     try {
       await S.load();

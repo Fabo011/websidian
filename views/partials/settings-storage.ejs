@@ -1,0 +1,164 @@
+<%# Settings pane, included by app.ejs. %>
+<section class="settings-pane" data-pane="storage" role="tabpanel" hidden>
+          <h2 class="settings-pane-title"><span data-i18n="nav_storage">File storage</span></h2>
+
+          <% if (typeof userStorageEnabled !== 'undefined' && userStorageEnabled) { %>
+          <div class="sc-root" id="sc-root">
+            <!-- 1. Status -->
+            <div class="settings-group sc-card sc-status-card" id="storage-status-group">
+              <div id="sc-status" class="sc-status is-unknown" role="status" aria-live="polite">
+                <span class="sc-status-dot" aria-hidden="true"></span>
+                <div class="sc-status-text">
+                  <strong id="sc-status-title" data-i18n="loading">Loading…</strong>
+                  <span id="sc-status-sub" class="settings-hint"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Current connection -->
+            <div class="settings-group sc-card" id="sc-current-group" hidden>
+              <h3 class="settings-group-title"><i class="bi bi-hdd-network"></i> <span data-i18n="sc_current_title">Current connection</span></h3>
+              <div id="sc-current"></div>
+            </div>
+
+            <!-- 3. Other connections -->
+            <div class="settings-group sc-card" id="sc-others-group" hidden>
+              <h3 class="settings-group-title"><i class="bi bi-hdd-stack"></i> <span data-i18n="sc_others_title">Other connections</span></h3>
+              <p class="settings-hint" data-i18n="sc_others_hint">Each connection is its own vault. Switching never changes or deletes files; you can switch back at any time.</p>
+              <ul id="sc-others" class="sc-list"></ul>
+            </div>
+
+            <!-- 4. Add a connection -->
+            <div class="settings-group sc-card" id="sc-add-group">
+              <button id="sc-add" class="btn-primary sc-add-btn" type="button"><i class="bi bi-plus-lg"></i> <span data-i18n="sc_add">Create new storage connection</span></button>
+
+              <div id="sc-wizard" class="sc-wizard" hidden>
+                <div class="sc-wizard-head">
+                  <h4 id="sc-wizard-title" class="sc-wizard-title" data-i18n="sc_add">Create new storage connection</h4>
+                  <ol class="sc-steps" aria-label="Steps">
+                    <li data-step="1" data-i18n="sc_step_provider">Provider</li>
+                    <li data-step="2" data-i18n="sc_step_details">Details</li>
+                    <li data-step="3" data-i18n="sc_step_data">Your data</li>
+                  </ol>
+                </div>
+
+                <div class="sc-step" data-step="1">
+                  <p class="settings-hint" data-i18n="sc_provider_hint">Choose where this vault is stored. Everything is end-to-end encrypted before upload.</p>
+                  <div id="sc-providers" class="sc-options"></div>
+                  <button id="sc-other-toggle" class="btn-link sc-other-toggle" type="button" data-i18n="sc_other_toggle">Other WebDAV or S3 provider (not tested)</button>
+                  <div id="sc-providers-other" class="sc-options" hidden></div>
+                </div>
+
+                <div class="sc-step" data-step="2" hidden>
+                  <div id="sc-preset-note" class="settings-callout"></div>
+                  <label class="ai-field">
+                    <span data-i18n="sc_field_name">Connection name</span>
+                    <input id="sc-name" class="modal-input" type="text" maxlength="60" required />
+                  </label>
+                  <label class="ai-field">
+                    <span data-i18n="sc_field_desc">Description (optional)</span>
+                    <input id="sc-desc" class="modal-input" type="text" maxlength="200" />
+                  </label>
+                  <p class="settings-hint" data-i18n="sc_labels_hint">Name and description are only labels for you. Do not put passwords in them; only your credentials are encrypted.</p>
+                  <%- include('storage-fields', { prefix: 'conn', contactEmail: contactEmail, managedAvailable: (typeof managedAvailable !== 'undefined' && managedAvailable) }) %>
+                </div>
+
+                <div class="sc-step" data-step="3" hidden>
+                  <p class="settings-hint" id="sc-data-intro" data-i18n="sc_data_intro">What should happen with the vault you use now?</p>
+                  <div class="sc-options sc-choices" id="sc-choices" role="radiogroup">
+                    <label class="sc-option">
+                      <input type="radio" name="sc-choice" value="copy" checked />
+                      <span class="sc-option-title"><i class="bi bi-files"></i> <span data-i18n="sc_choice_copy">Copy my vault here</span></span>
+                      <span class="sc-option-text" data-i18n="sc_choice_copy_hint">All files are copied to the new storage, then websidian switches to it. Your current storage keeps its copy.</span>
+                    </label>
+                    <label class="sc-option">
+                      <input type="radio" name="sc-choice" value="fresh" />
+                      <span class="sc-option-title"><i class="bi bi-stars"></i> <span data-i18n="sc_choice_fresh">Start fresh</span></span>
+                      <span class="sc-option-text" data-i18n="sc_choice_fresh_hint">Switch to the new storage with an empty vault (or the vault already in it).</span>
+                    </label>
+                    <label class="sc-option">
+                      <input type="radio" name="sc-choice" value="add" />
+                      <span class="sc-option-title"><i class="bi bi-bookmark-plus"></i> <span data-i18n="sc_choice_add">Only add it</span></span>
+                      <span class="sc-option-text" data-i18n="sc_choice_add_hint">Keep using your current vault. You can switch later.</span>
+                    </label>
+                  </div>
+                  <div class="settings-callout" id="sc-conflict" hidden>
+                    <i class="bi bi-exclamation-circle"></i>
+                    <div>
+                      <p id="sc-conflict-text"></p>
+                      <label class="settings-check"><input type="radio" name="sc-conflict" value="keep" checked /> <span data-i18n="sc_conflict_keep">Keep the files already there and copy only missing ones (recommended)</span></label>
+                      <label class="settings-check"><input type="radio" name="sc-conflict" value="overwrite" /> <span data-i18n="sc_conflict_overwrite">Replace them with the files from my current vault</span></label>
+                    </div>
+                  </div>
+                  <div class="sc-progress" id="sc-progress" hidden>
+                    <div class="usage-bar"><div id="sc-progress-fill" class="usage-fill"></div></div>
+                    <p id="sc-progress-text" class="settings-hint" role="status" aria-live="polite"></p>
+                  </div>
+                  <p class="settings-callout sc-safe-note"><i class="bi bi-shield-check"></i> <span data-i18n="sc_never_delete">Nothing is ever deleted. You can switch back to the other connection at any time with its credentials.</span></p>
+                </div>
+
+                <p id="sc-error" class="settings-hint form-error" role="alert" hidden></p>
+                <div class="sc-wizard-actions">
+                  <button id="sc-back" class="btn-ghost" type="button" data-i18n="sc_back">Back</button>
+                  <button id="sc-cancel" class="btn-ghost" type="button" data-i18n="cancel">Cancel</button>
+                  <button id="sc-next" class="btn-primary" type="button" data-i18n="sc_next">Continue</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <% } %>
+
+          <div class="settings-group">
+            <h3 class="settings-group-title"><i class="bi bi-pie-chart"></i> <span data-i18n="storage_usage_title">Storage used</span></h3>
+            <p class="settings-hint" data-i18n="storage_usage_hint">How much of your vault storage is currently in use.</p>
+            <div class="usage-bar"><div id="usage-fill" class="usage-fill"></div></div>
+            <div class="usage-text"><span id="usage-text" data-i18n="loading">Loading…</span></div>
+          </div>
+
+          <% if (typeof userStorageEnabled !== 'undefined' && userStorageEnabled) { %>
+          <!-- Only shown at runtime for a connected S3/WebDAV provider (see
+               renderMaxTabsSetting) — managed users keep the operator default. -->
+          <div class="settings-group" id="max-tabs-group" hidden>
+            <h3 class="settings-group-title"><i class="bi bi-window-stack"></i> <span data-i18n="tabs_setting_title">Open tabs</span></h3>
+            <p class="settings-hint" data-i18n="tabs_setting_hint">The maximum number of files you can keep open at once. A higher limit opens more concurrent connections to your storage. You can set up to 25.</p>
+            <div class="max-tabs-row">
+              <input type="number" id="max-tabs-input" class="modal-input" min="1" max="25" step="1" inputmode="numeric" />
+              <button id="max-tabs-save" class="btn-primary" type="button" data-i18n="save">Save</button>
+            </div>
+            <p id="max-tabs-default" class="settings-hint"></p>
+          </div>
+          <% } %>
+
+          <div class="settings-group" id="autosave-group">
+            <h3 class="settings-group-title"><i class="bi bi-cloud-arrow-up"></i> <span data-i18n="autosave_setting_title">Autosave</span></h3>
+            <label class="settings-check">
+              <input type="checkbox" id="autosave-toggle" />
+              <span data-i18n="autosave_setting_label">Automatically save changes as you edit</span>
+            </label>
+            <p class="settings-hint" data-i18n="autosave_setting_hint">When on, edits to notes, drawings and boards are saved to your storage a couple of seconds after you stop typing — nothing is kept only in this browser, so every device stays in sync. When off, use Save (or Ctrl/Cmd+S). Writes are throttled to protect your storage connection.</p>
+          </div>
+
+          <div class="settings-group" id="sync-encryption-group">
+            <h3 class="settings-group-title"><i class="bi bi-shield-lock"></i> <span data-i18n="sync_enc_title">File encryption</span></h3>
+            <label class="settings-check">
+              <input type="checkbox" id="sync-encryption-toggle" checked />
+              <span data-i18n="sync_enc_label">Encrypt my files</span>
+            </label>
+            <p class="settings-hint" data-i18n-html="sync_enc_hint">On (recommended): files are encrypted in your browser, so your storage provider only ever holds unreadable data. Off: files are stored exactly as they are, so you can open them with other apps directly from your storage. Switching applies to your <strong>whole vault</strong> — every file already in storage is converted too, which can take a while on a large vault. Your chats stay encrypted either way, and you can switch back at any time.</p>
+            <div class="settings-callout settings-callout-warn" id="sync-encryption-warning" hidden>
+              <i class="bi bi-exclamation-triangle"></i>
+              <span data-i18n="sync_enc_off_notice">Encryption is off. Your files are stored unencrypted and anyone with access to your storage can read them.</span>
+            </div>
+            <div class="settings-callout" id="sync-encryption-resume-note" hidden>
+              <i class="bi bi-arrow-repeat"></i>
+              <span data-i18n="sync_enc_resume_note">A conversion was not finished, so some files are still in the other form. They are perfectly readable here — run it again to finish the rest.</span>
+            </div>
+            <button id="sync-encryption-resume" class="btn-ghost settings-inline-btn" type="button" hidden data-i18n="sync_enc_resume_btn">Finish conversion</button>
+          </div>
+
+          <div class="settings-group">
+            <h3 class="settings-group-title"><i class="bi bi-book"></i> <span data-i18n="storage_docs_title">Documentation</span></h3>
+            <p class="settings-hint" data-i18n="storage_docs_hint">Step-by-step guides (with screenshots) for connecting Nextcloud (WebDAV) and Mega S4 (S3).</p>
+            <a class="btn-ghost settings-inline-btn" href="/docs#connect-storage" target="_blank" rel="noopener"><i class="bi bi-book"></i> <span data-i18n="storage_help_link">How to connect (with screenshots)</span></a>
+          </div>
+        </section>

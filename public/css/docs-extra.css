@@ -1,0 +1,32 @@
+/* Docs: "What websidian can and cannot read" (two columns, stacks on phones). */
+.docs-read-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 10px 0 16px;
+}
+.docs-read-col {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: var(--bg-elevated);
+}
+.docs-read-col.is-private {
+  border-color: var(--accent);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.docs-read-col h3 { margin: 4px 0 6px; font-size: 15px; }
+.docs-read-col ul { margin: 0; padding-left: 18px; }
+.docs-read-col li { margin: 3px 0; }
+@media (max-width: 700px) {
+  .docs-read-grid { grid-template-columns: 1fr; }
+}
+
+/* PlantUML diagrams are drawn on white; keep them readable in dark mode. */
+.docs-figure .docs-diagram {
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px;
+  max-width: min(100%, 900px);
+}

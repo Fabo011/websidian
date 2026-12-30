@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <%- include('partials/head', { title: 'Documentation · websidian' }) %>
+  <link rel="stylesheet" href="/public/css/docs-extra.css?v=<%= v %>" />
 </head>
 <body class="landing-page">
   <header class="landing-nav">
@@ -49,12 +50,14 @@
           <a href="#trash" data-i18n="docs_toc_trash">Deleting files (trash)</a>
           <a href="#twofa" data-i18n="docs_toc_twofa">Two-factor authentication</a>
           <a href="#encryption" data-i18n="docs_toc_encryption">End-to-end encryption</a>
+          <a href="#what-we-read" data-i18n="docs_toc_read">What websidian can and cannot read</a>
           <a href="#password" data-i18n="docs_toc_password">Recovery key &amp; no reset</a>
           <a href="#weblinks" data-i18n="docs_toc_weblinks">Web links</a>
           <a href="#tabs" data-i18n="docs_toc_tabs">Open tabs &amp; the tab limit</a>
           <a href="#files" data-i18n="docs_toc_files">Supported files</a>
           <a href="#storage" data-i18n="toc_storage">Where your vault is stored</a>
           <a href="#connect-storage" data-i18n="toc_connect">Connecting your storage</a>
+          <a href="#storage-connections" data-i18n="docs_toc_conn">Multiple storage connections</a>
           <a href="#ai" data-i18n="docs_toc_ai">AI Mode (cat agent)</a>
           <a href="#ai-quickstart" data-i18n="docs_toc_ai_qs">Local AI quick start</a>
         </nav>
@@ -130,6 +133,7 @@
           recoverable</em>, not how often the clean-up runs. After the window passes the item is
           gone for good and cannot be restored.
         </p>
+        <p data-i18n-html="docs_trash_sealed">With your own storage (S3 or WebDAV) the clean-up runs <strong>when you sign in</strong>, because websidian can only open your storage while you are signed in.</p>
         <p data-i18n-html="docs_trash_p3">
           Self-hosting? The window is configurable with the
           <code>TRASH_RETENTION_DAYS</code> environment variable (set it to <code>0</code> to
@@ -192,6 +196,24 @@
           because a conversation also contains the other person's messages. With encryption off,
           anyone who can read your storage can read your files.
         </p>
+      </section>
+
+      <section class="legal-section" id="what-we-read">
+        <h2 data-i18n="docs_read_h">What websidian can and cannot read</h2>
+        <p data-i18n="docs_read_p1">websidian manages your vault, but your secrets stay with you. Everything in the left column is encrypted in your browser with your vault key, which never leaves your device. The server stores it, but cannot read it.</p>
+        <div class="docs-read-grid">
+          <div class="docs-read-col is-private">
+            <h3 data-i18n="docs_read_th_cannot">websidian cannot read</h3>
+            <div data-i18n-html="docs_read_cannot"><ul><li>Your notes and files (unless you turn file encryption off)</li><li>Your storage credentials (S3 keys, WebDAV passwords)</li><li>Your AI settings and API keys</li><li>Your chat messages</li><li>Your password and vault key</li></ul></div>
+          </div>
+          <div class="docs-read-col">
+            <h3 data-i18n="docs_read_th_can">websidian stores, but needs to check</h3>
+            <div data-i18n-html="docs_read_can"><ul><li>Your username</li><li>A hash of your password, to check your sign-in</li><li>Your 2FA secret, to check your codes (encrypted at rest)</li><li>File and folder names, so the file tree works</li><li>Billing ids for a paid plan (encrypted at rest)</li></ul></div>
+          </div>
+        </div>
+        <p data-i18n-html="docs_read_p2"><strong>How your storage is reached.</strong> When you sign in, your browser decrypts your storage credentials and hands them to the server for this sign-in only. The server keeps them encrypted with a one-time key that only your browser cookie holds, and forgets them when you log out or the session ends. A stolen database or backup contains nothing that opens your storage.</p>
+        <p data-i18n-html="docs_read_p3"><strong>When your session ends</strong> you are asked to sign in again. That is expected: without your sign-in, websidian has no way to open your storage.</p>
+        <p data-i18n-html="docs_read_p4"><strong>Managed storage</strong> (storage provided by websidian) is the one exception: there the server uses the operator's own storage account, your files are still end-to-end encrypted.</p>
       </section>
 
       <section class="legal-section" id="password">
@@ -457,6 +479,11 @@
           shows a precise error if something is wrong. If you cannot resolve it,
           contact support.
         </p>
+        <h3 id="storage-connections" data-i18n="docs_conn_h">Multiple connections, switching and copying your vault</h3>
+        <p data-i18n-html="docs_conn_p1">Under <strong>Settings → File storage</strong> you can keep several storage connections. Each connection is its own vault. Give it a name and a description, then switch between them at any time.</p>
+        <ol class="docs-steps" data-i18n-html="docs_conn_steps"><li>Click <strong>Create new storage connection</strong> and pick a provider (Nextcloud, Koofr and Mega S4 are tested).</li><li>Enter the details and continue. websidian tests the connection first.</li><li>Choose what happens with your current vault: <strong>Copy my vault here</strong>, <strong>Start fresh</strong> or <strong>Only add it</strong>.</li></ol>
+        <p data-i18n-html="docs_conn_p2"><strong>Nothing is ever deleted.</strong> Copying leaves your old storage as it is, and removing a connection only removes the entry from websidian. If the new storage already holds files, you choose whether to keep them (only missing files are copied) or replace them. You can switch back with the other connection at any time.</p>
+        <p data-i18n-html="docs_conn_p3">Credentials are encrypted in your browser with your vault key. Connection names and descriptions are plain labels, so do not put passwords in them.</p>
       </section>
 
       <section class="legal-section" id="ai">
@@ -531,6 +558,7 @@
         </figure>
         <p data-i18n-html="docs_ai_trouble_h"><strong>If it does not connect</strong></p>
         <ul>
+          <li data-i18n-html="docs_ai_trouble_sleep">The chat or Settings → AI shows <strong>Not reachable</strong>: the computer that runs LM Studio is asleep, switched off, or its server stopped. Wake it up and start the server; websidian checks again automatically, or click <strong>Check again</strong>. Using the agent from another device only works while that computer stays awake.</li>
           <li data-i18n-html="docs_ai_trouble_ctx">The chat says the conversation does not fit the context window, or answers stay empty: start a new chat, or reload the model in LM Studio with a larger context length (e.g. <code>8192</code>). Long notes and long chats need more.</li>
           <li data-i18n-html="docs_ai_trouble_v1">"No models available" or "Unexpected endpoint or method": the Base URL must end with <code>/v1</code>, e.g. <code>http://127.0.0.1:1234/v1</code>.</li>
           <li data-i18n-html="docs_ai_trouble_1">Is the LM Studio server running, a model loaded and <strong>Enable CORS</strong> on? Restart the server after changing it.</li>
@@ -574,10 +602,22 @@
           <li data-i18n-html="docs_arch_li_nest"><strong>NestJS backend</strong> with server-side rendered EJS views.</li>
           <li data-i18n-html="docs_arch_li_cf"><strong>Cloudflare Zero Trust tunnel</strong> into the <code>fabo011-cloud.de</code> private network.</li>
           <li data-i18n-html="docs_arch_li_swarm"><strong>Docker Swarm</strong> for container orchestration.</li>
-          <li data-i18n-html="docs_arch_li_pg"><strong>PostgreSQL</strong> database for user data; sensitive columns (TOTP, storage credentials) encrypted at rest.</li>
+          <li data-i18n-html="docs_arch_li_pg"><strong>PostgreSQL</strong> database for user data; sensitive columns (password hash, TOTP, billing ids) encrypted at rest. Storage credentials and AI keys are encrypted in the browser with the vault key.</li>
           <li data-i18n-html="docs_arch_li_crypto"><strong>Browser WebCrypto</strong> for end-to-end encryption &mdash; all file contents are encrypted client-side (AES-256-GCM) before upload.</li>
           <li data-i18n="arch_storage_li"><strong>Bring-your-own storage</strong> &mdash; each account connects its own S3-compatible or WebDAV backend as a blind blob store for the encrypted vault contents (keyed by a random per-account ID). websidian itself stores no vault files.</li>
         </ul>
+        <h3 id="arch-storage-flow" data-i18n="docs_flow_h">How your storage credentials stay private</h3>
+        <p data-i18n="docs_flow_p">The sequence below shows how storage credentials are sealed with your vault key, opened for one sign-in only, and removed again at logout.</p>
+        <figure class="docs-figure">
+          <a href="/public/diagrams/storage-credentials-flow.svg?v=<%= v %>" target="_blank" rel="noopener">
+            <img class="docs-shot docs-diagram" src="/public/diagrams/storage-credentials-flow.svg?v=<%= v %>"
+                 alt="Sequence diagram: browser seals the storage credentials with the vault key, the server opens them only for the current sign-in"
+                 data-i18n-attr="alt:docs_flow_alt" loading="lazy" />
+          </a>
+          <figcaption data-i18n="docs_flow_cap">PlantUML source: docs/architecture/diagrams/storage-credentials-flow.puml</figcaption>
+        </figure>
+        <h3 data-i18n="docs_dv_h">Data versions</h3>
+        <p data-i18n-html="docs_dv_p">Every account stores a <code>dataVersion</code>. The app ships with <code>database_version.txt</code> (currently <code>3</code>). When you sign in and your version is lower, the pending clean-up steps run once and your version is raised. Accounts already at the current version run no migration code. Version 2 removes the old server-readable copy of your storage credentials (encrypted with <code>ENCRYPTION_KEY</code>) after your browser has sealed them with your vault key.</p>
         <h3 data-i18n="arch_scale_h">Scaling with Docker Swarm</h3>
         <p data-i18n="arch_scale_p">
           websidian is stateless at the app layer — the encrypted vault lives in

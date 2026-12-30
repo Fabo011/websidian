@@ -9,6 +9,9 @@ import { AppConfig } from '../config/configuration';
 import { UsersService } from '../users/users.service';
 import { LocalStorageProvider } from './local-storage.provider';
 import { S3StorageProvider } from './s3-storage.provider';
+import { currentStorageHandle } from './session/storage-session.context';
+import { StorageLockedException } from './session/storage-locked.exception';
+import { StorageSessionService } from './session/storage-session.service';
 import { buildUserProvider, UserStorageConfig } from './storage-config';
 import { StorageProvider } from './storage.interface';
 import { WebdavStorageProvider } from './webdav-storage.provider';
@@ -19,8 +22,16 @@ import { WebdavStorageProvider } from './webdav-storage.provider';
  * - Default mode (USER_STORAGE_ENABLED off): every namespace maps to the single
  *   provider built once from the global env config — the original behaviour.
  * - Bring-your-own mode (USER_STORAGE_ENABLED on): each namespace maps to a
- *   provider built from that user's saved, decrypted credentials. Built
- *   providers are cached per storageId and rebuilt when the credentials change.
+ *   provider built from that user's credentials. Built providers are cached
+ *   and rebuilt when the credentials change.
+ *
+ * Credentials come from one of two places:
+ * - End-to-end sealed (`User.storageSealed`, the default for s3/webdav): the
+ *   server cannot read the stored copy. It uses the credentials only through
+ *   the caller's storage session (cookie handle + `storage_sessions` row, see
+ *   StorageSessionService). No session → 423 Locked, the browser unlocks.
+ * - Legacy (`User.storageConfig`, server-encrypted with ENCRYPTION_KEY): kept
+ *   working until the user's next login migrates it to the sealed form.
  */
 @Injectable()
 export class StorageResolver {
@@ -31,11 +42,19 @@ export class StorageResolver {
     string,
     { hash: string; provider: StorageProvider }
   >();
+  /** Providers built from storage sessions: session id → provider. */
+  private readonly sessionCache = new Map<
+    string,
+    { storageId: string; provider: StorageProvider; until: number }
+  >();
+  private static readonly SESSION_CACHE_MS = 5 * 60 * 1000;
+  private static readonly SESSION_CACHE_MAX = 2000;
 
   constructor(
     config: ConfigService,
     private readonly users: UsersService,
     private readonly local: LocalStorageProvider,
+    private readonly sessions: StorageSessionService,
   ) {
     const app = config.get<AppConfig>('app');
     this.enabled = app.userStorageEnabled;
@@ -69,6 +88,9 @@ export class StorageResolver {
       return this.globalProvider;
     }
     const user = await this.users.findByStorageId(storageId);
+    if (user && user.storageSealed) {
+      return this.fromSession(storageId);
+    }
     if (!user || !user.storageConfig) {
       throw new ServiceUnavailableException(
         'No storage provider is connected for this account. Connect your ' +
@@ -102,8 +124,46 @@ export class StorageResolver {
     return provider;
   }
 
+  /** Provider for an end-to-end sealed account, via the caller's session. */
+  private async fromSession(storageId: string): Promise<StorageProvider> {
+    const handle = currentStorageHandle();
+    const id = this.sessions.idOf(handle);
+    if (!id) {
+      throw new StorageLockedException();
+    }
+    const hit = this.sessionCache.get(id);
+    if (hit && hit.storageId === storageId && hit.until > Date.now()) {
+      return hit.provider;
+    }
+    // Re-open (and so re-verify expiry and key) at least every few minutes.
+    const session = await this.sessions.open(handle, storageId);
+    if (!session || session.config.driver === 'managed') {
+      this.sessionCache.delete(id);
+      throw new StorageLockedException();
+    }
+    const provider = buildUserProvider(session.config);
+    if (this.sessionCache.size >= StorageResolver.SESSION_CACHE_MAX) {
+      const oldest = this.sessionCache.keys().next().value;
+      if (oldest) this.sessionCache.delete(oldest);
+    }
+    this.sessionCache.set(id, {
+      storageId,
+      provider,
+      until: Date.now() + StorageResolver.SESSION_CACHE_MS,
+    });
+    return provider;
+  }
+
   /** Drop the cached provider for a namespace after its credentials change. */
   invalidate(storageId: string): void {
     this.cache.delete(storageId);
+    for (const [id, entry] of this.sessionCache) {
+      if (entry.storageId === storageId) this.sessionCache.delete(id);
+    }
+  }
+
+  /** Forget one storage session's provider (logout). */
+  forgetSession(sessionId: string | null): void {
+    if (sessionId) this.sessionCache.delete(sessionId);
   }
 }

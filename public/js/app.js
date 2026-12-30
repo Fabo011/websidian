@@ -42,7 +42,7 @@ function uploadLimitError(items) {
   );
 }
 
-async function api(method, url, body, isForm, timeoutMs) {
+async function api(method, url, body, isForm, timeoutMs, retried) {
   const opts = { method, credentials: 'same-origin', headers: {} };
   if (body !== undefined) {
     if (isForm) {
@@ -76,8 +76,17 @@ async function api(method, url, body, isForm, timeoutMs) {
     clearTimeout(timer);
   }
   if (res.status === 401) {
+    if (window.WOStorageSeal) window.WOStorageSeal.markSessionEnded();
     window.location.href = '/login';
     throw new Error('Not authenticated');
+  }
+  // 423: this login's storage session is missing (see storage-seal.js).
+  // Re-open it once and retry; otherwise the user is asked to sign in again.
+  if (res.status === 423 && window.WOStorageSeal && !retried) {
+    if (await window.WOStorageSeal.handleLocked()) {
+      return api(method, url, body, isForm, timeoutMs, true);
+    }
+    throw new Error(t('storage_locked_title'));
   }
   let data = null;
   const ct = res.headers.get('content-type') || '';
@@ -5760,7 +5769,12 @@ async function loadStorageSection() {
   const cur = $('#dash-storage-current');
   const badge = $('#dash-storage-status');
   try {
-    const cfg = await api('GET', '/api/account/storage');
+    let cfg = await api('GET', '/api/account/storage');
+    if (cfg && cfg.sealed && window.WOStorageSeal) {
+      // Sealed with the vault key: decrypt here for the form (secrets hidden).
+      const plain = await window.WOStorageSeal.unseal(cfg.sealed).catch(() => null);
+      cfg = Object.assign({}, cfg, window.WOStorageSeal.prefillShape(plain) || {});
+    }
     const form = window.StorageForm && window.StorageForm.get('dash');
     if (form) form.prefill(cfg);
     if (cur) {
@@ -5852,7 +5866,11 @@ async function saveStorageSection() {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify(form.collect()),
+      body: JSON.stringify(
+        window.WOStorageSeal
+          ? await window.WOStorageSeal.withSealed(form.collect())
+          : form.collect(),
+      ),
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.ok) {
@@ -8007,6 +8025,9 @@ applyStorageSetupGate();
 // files. On a fresh tab this re-derives it from the password; if the user
 // dismisses the prompt they are redirected to login.
 ensureVaultKey()
+  // End-to-end sealed storage credentials: open this login's storage session
+  // (decrypted with the vault key) before the first storage request.
+  .then(() => (window.WOStorageSeal ? window.WOStorageSeal.ensure() : null))
   .then(() => loadTree())
   // Reconcile UI prefs + load reading positions from the vault before restoring
   // tabs, so a reopened epub/pdf can jump to where it was left off.

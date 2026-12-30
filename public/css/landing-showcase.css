@@ -1,0 +1,177 @@
+/* ===== Landing: product showcase (screenshots in device frames) =====
+ *
+ * Sits between the hero and "Why websidian". The stage breaks out of the
+ * 920px landing column so the screenshot can be large on wide screens; on
+ * phones the phone frame moves below the browser frame and the strip stacks.
+ */
+
+.hero-kicker {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.showcase { text-align: center; padding: 8px 0 56px; }
+.showcase-kicker {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.showcase h2 { font-size: clamp(22px, 3.4vw, 32px); line-height: 1.2; margin: 0 0 10px; }
+.showcase-lead { max-width: 640px; margin: 0 auto 32px; color: var(--text-muted); font-size: 16px; }
+
+/* Wider than the text column: up to 1180px, never wider than the viewport. */
+.showcase-wide {
+  margin-left: calc(50% - min(590px, 50vw - 16px));
+  margin-right: calc(50% - min(590px, 50vw - 16px));
+}
+
+.showcase-stage {
+  position: relative;
+  padding: 0 clamp(0px, 10%, 130px) 48px 0;
+}
+/* Soft accent glow behind the frames. */
+.showcase-stage::before {
+  content: '';
+  position: absolute;
+  inset: 8% 6% 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 30%, transparent), transparent);
+  filter: blur(40px);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.device-browser {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.6);
+  text-align: left;
+}
+.device-browser img { display: block; width: 100%; height: auto; }
+
+.device-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 34px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-alt);
+}
+.device-bar-mini { height: 22px; padding: 0 10px; }
+.device-dots { display: inline-flex; gap: 6px; flex: none; }
+.device-dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+.device-dots i:nth-child(2) { background: #febc2e; }
+.device-dots i:nth-child(3) { background: #28c840; }
+.device-bar-mini .device-dots i { width: 7px; height: 7px; }
+.device-url {
+  flex: 0 1 340px;
+  margin: 0 auto;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.device-url .bi { font-size: 10px; margin-right: 4px; color: #3fb950; }
+
+.device-phone {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  width: clamp(150px, 21%, 240px);
+  aspect-ratio: 10 / 17;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 32px;
+  border: 8px solid #0d0d0f;
+  background: #0d0d0f;
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+/* Camera notch */
+.device-phone::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 34%;
+  height: 16px;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  background: #0d0d0f;
+  z-index: 1;
+}
+.device-phone img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  padding-top: 26px;
+  background: #241a12;
+  box-sizing: border-box;
+}
+
+.showcase-caption { margin: 0 auto 28px; max-width: 640px; color: var(--text-muted); font-size: 14px; }
+
+.showcase-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  text-align: left;
+}
+.showcase-card { margin: 0; }
+.showcase-card .device-browser { border-radius: 10px; box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.55); }
+.showcase-card figcaption { margin-top: 10px; color: var(--text-muted); font-size: 14px; }
+.showcase-card figcaption strong { color: var(--text); margin-right: 4px; }
+
+/* ---------- tablet ---------- */
+@media (max-width: 900px) {
+  .showcase-stage { padding-right: 12%; }
+}
+
+/* ---------- phone: phone frame below, overlapping the browser frame ---------- */
+@media (max-width: 700px) {
+  .showcase { padding-bottom: 40px; }
+  .showcase-lead { font-size: 15px; margin-bottom: 24px; }
+  .showcase-stage { padding: 0; }
+  .device-bar { height: 26px; padding: 0 10px; gap: 8px; }
+  .device-dots i { width: 8px; height: 8px; }
+  .device-url { font-size: 11px; padding: 2px 10px; }
+  .device-phone {
+    position: relative;
+    display: block;
+    width: 46%;
+    max-width: 220px;
+    margin: -14% auto 0;
+    border-width: 6px;
+    border-radius: 26px;
+  }
+  .device-phone img { padding-top: 20px; }
+  .showcase-caption { margin-top: 16px; }
+  .showcase-strip { grid-template-columns: 1fr; gap: 20px; }
+}
+@media (max-width: 380px) {
+  .device-url { display: none; }
+}

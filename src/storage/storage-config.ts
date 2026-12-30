@@ -4,6 +4,7 @@ import {
   WebdavConfig,
 } from '../config/configuration';
 import { assertPublicHttpUrl } from '../common/ssrf-guard';
+import type { StorageConfigDto } from './dto/storage-config.dto';
 import { S3StorageProvider } from './s3-storage.provider';
 import { StorageProvider } from './storage.interface';
 import { WebdavStorageProvider } from './webdav-storage.provider';
@@ -180,4 +181,79 @@ export async function probeProvider(
   } finally {
     await provider.remove(storageId, CONNTEST_FILE).catch(() => {});
   }
+}
+
+/** Whether a user has any storage connected (sealed, legacy or managed). */
+export function hasStorageConfigured(
+  user: { storageConfig?: string | null; storageSealed?: string | null } | null,
+): boolean {
+  return Boolean(user && (user.storageSealed || user.storageConfig));
+}
+
+/** Map a validated storage DTO into the internal {@link UserStorageConfig}. */
+export function dtoToUserConfig(dto: StorageConfigDto): UserStorageConfig {
+  if (dto.driver === 'managed') {
+    return { driver: 'managed' };
+  }
+  if (dto.driver === 's3') {
+    const s = dto.s3!;
+    return {
+      driver: 's3',
+      s3: {
+        endpoint: s.endpoint,
+        region: s.region,
+        bucket: s.bucket,
+        accessKeyId: s.accessKeyId,
+        secretAccessKey: s.secretAccessKey,
+        forcePathStyle: s.forcePathStyle ?? true,
+        prefix: s.prefix,
+      },
+    };
+  }
+  const w = dto.webdav!;
+  return {
+    driver: 'webdav',
+    webdav: {
+      url: w.url,
+      username: w.username ?? '',
+      password: w.password ?? '',
+      authType: w.authType ?? 'auto',
+      basePath: w.basePath,
+    },
+  };
+}
+
+/** Stable comparison of two configs (used when migrating legacy configs). */
+export function sameStorageConfig(
+  a: UserStorageConfig,
+  b: UserStorageConfig,
+): boolean {
+  const norm = (c: UserStorageConfig): string => {
+    if (c.driver === 's3') {
+      const n = normalizeS3(c.s3);
+      return JSON.stringify([
+        's3',
+        n.endpoint,
+        n.region,
+        n.bucket,
+        n.accessKeyId,
+        n.secretAccessKey,
+        n.forcePathStyle,
+        n.prefix,
+      ]);
+    }
+    if (c.driver === 'webdav') {
+      const n = normalizeWebdav(c.webdav);
+      return JSON.stringify([
+        'webdav',
+        n.url,
+        n.username,
+        n.password,
+        n.authType,
+        n.basePath,
+      ]);
+    }
+    return 'managed';
+  };
+  return norm(a) === norm(b);
 }

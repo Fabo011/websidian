@@ -110,11 +110,32 @@ export class User {
   storageDriver: 's3' | 'webdav' | 'managed' | null;
 
   /**
-   * The user's storage credentials, stored as encrypted JSON at rest (the
-   * decrypted value is a {@link UserStorageConfig}). Null until connected.
+   * Legacy / managed storage config, encrypted at rest with ENCRYPTION_KEY (the
+   * decrypted value is a {@link UserStorageConfig}). For own s3/webdav storage
+   * this is migrated to `storageSealed` at the user's next login and cleared.
    */
   @Column({ type: 'varchar', nullable: true, transformer: encryptedColumn })
   storageConfig: string | null;
+
+  /**
+   * The user's storage credentials sealed in the browser with the vault key
+   * (base64, opaque to the server). When set, `storageConfig` is null and the
+   * server only ever sees the credentials through a per-login storage session.
+   */
+  @Column({ type: 'text', nullable: true })
+  storageSealed: string | null;
+
+  /**
+   * Version of this user's stored data (see database_version.txt and
+   * src/users/data-migrations). Null means version 1, before versioning.
+   */
+  @Column({ type: 'integer', nullable: true })
+  dataVersion: number | null;
+
+  /** The storage connection in use (see storage_connections); its values are
+   *  mirrored into the storage columns above. */
+  @Column({ type: 'varchar', length: 36, nullable: true })
+  activeConnectionId: string | null;
 
   /**
    * Self-imposed storage quota in bytes for bring-your-own storage. Null or 0

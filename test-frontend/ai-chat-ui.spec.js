@@ -94,3 +94,31 @@ describe('running cat', () => {
     runSpy.mockRestore();
   });
 });
+
+describe('connection status in the panel', () => {
+  it('shows "not reachable", a banner with retry, and a red dot on the cat', async () => {
+    const listeners = [];
+    let status = { status: 'online', error: null };
+    window.WOAiStatus = {
+      get: () => status,
+      checkActive: jest.fn(() => Promise.resolve(status)),
+      onChange: (fn) => listeners.push(fn),
+      setPanelOpen: jest.fn(),
+      report: jest.fn(),
+    };
+    // Re-render through a store change (the module reads WOAiStatus lazily).
+    await setState({ userEnabled: true });
+    expect(panel().querySelector('.ai-conn').className).toContain('is-online');
+    expect(panel().querySelector('.ai-conn-banner').hidden).toBe(true);
+    status = { status: 'offline', error: 'ai_err_cors' };
+    await setState({ userEnabled: true });
+    expect(panel().querySelector('.ai-conn').className).toContain('is-offline');
+    const banner = panel().querySelector('.ai-conn-banner');
+    expect(banner.hidden).toBe(false);
+    expect(banner.textContent).toContain('ai_conn_offline_msg');
+    expect(fab().classList.contains('is-offline')).toBe(true);
+    banner.querySelector('button').click();
+    expect(window.WOAiStatus.checkActive).toHaveBeenCalledWith({ force: true });
+    delete window.WOAiStatus;
+  });
+});
