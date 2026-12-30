@@ -461,6 +461,10 @@
       <section class="legal-section" id="ai">
         <h2 data-i18n="docs_ai_h">AI Mode (cat agent)</h2>
         <p data-i18n-html="docs_ai_p1">Turn it on under <strong>Settings → AI</strong> and connect a model. Then the cat button (bottom right) opens a chat: ask about your notes, search, or let the agent create, edit, rename or trash notes. Every change is shown as a diff and only applied when you confirm it.</p>
+        <div class="docs-callout">
+          <p data-i18n-html="docs_ai_tested">Tested so far: <strong>local models with LM Studio</strong>. Ollama, OpenRouter, server models and other cloud APIs are built in, but not yet tested by the websidian team.</p>
+          <p data-i18n-html="docs_ai_feedback">Tried one of them? Please tell us what worked and what could be better — at <a href="mailto:websidian@proton.me">websidian@proton.me</a> or as a <a href="https://github.com/Fabo011/websidian/issues" target="_blank" rel="noopener noreferrer">GitHub issue</a>. Every report helps.</p>
+        </div>
         <h3 data-i18n="docs_ai_choose_h">1. Choose how to connect</h3>
         <ul>
           <li data-i18n-html="docs_ai_opt_local"><strong>Local model on your computer</strong> — free and private: <a href="#ai-lmstudio">LM Studio</a> or <a href="#ai-ollama">Ollama</a>. Your notes never leave your computer.</li>
@@ -477,6 +481,14 @@
           <li data-i18n-html="docs_ai_lms_4">Open <strong>Settings</strong> of the server and switch on <strong>Enable CORS</strong>. This lets the websidian page in your browser talk to LM Studio.</li>
           <li data-i18n-html="docs_ai_lms_5">Start the server (status <strong>Running</strong>). It listens on <code>http://localhost:1234</code>.</li>
         </ol>
+        <figure class="docs-figure">
+          <a href="/public/images/local-ai-1.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-1.png?v=<%= v %>" alt="LM Studio: Developer → Local Server, status Running on port 1234, server settings open" loading="lazy" /></a>
+          <figcaption data-i18n="docs_ai_img1">LM Studio: Developer → Local Server, status Running on port 1234, server settings open</figcaption>
+        </figure>
+        <figure class="docs-figure">
+          <a href="/public/images/local-ai-2.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-2.png?v=<%= v %>" alt="LM Studio server settings: switch on Enable CORS" loading="lazy" /></a>
+          <figcaption data-i18n="docs_ai_img2">LM Studio server settings: switch on Enable CORS</figcaption>
+        </figure>
         <p data-i18n-html="docs_ai_lms_in_ws"><strong>In websidian</strong></p>
         <ol>
           <li data-i18n-html="docs_ai_ws_1">Open <strong>Settings → AI</strong> and tick <strong>Enable AI Mode</strong>.</li>
@@ -484,6 +496,22 @@
           <li data-i18n-html="docs_ai_ws_3">Click <strong>Test connection</strong>. If your browser asks whether websidian may access devices on your local network, click <strong>Allow</strong>.</li>
           <li data-i18n-html="docs_ai_ws_4">Pick your model from the list and click <strong>Save</strong>. The cat button appears at the bottom right — click it and ask something.</li>
         </ol>
+        <figure class="docs-figure">
+          <a href="/public/images/local-ai-3.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-3.png?v=<%= v %>" alt="websidian Settings → AI → Add custom endpoint: name, Base URL http://localhost:1234/v1, model" loading="lazy" /></a>
+          <figcaption data-i18n="docs_ai_img3">websidian Settings → AI → Add custom endpoint: name, Base URL http://localhost:1234/v1, model</figcaption>
+        </figure>
+        <figure class="docs-figure">
+          <a href="/public/images/local-ai-4.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-4.png?v=<%= v %>" alt="Test connection shows “Connected”, then click Save" loading="lazy" /></a>
+          <figcaption data-i18n="docs_ai_img4">Test connection shows “Connected”, then click Save</figcaption>
+        </figure>
+        <figure class="docs-figure">
+          <a href="/public/images/local-ai-5.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-5.png?v=<%= v %>" alt="The model is listed as Ready under Settings → AI" loading="lazy" /></a>
+          <figcaption data-i18n="docs_ai_img5">The model is listed as Ready under Settings → AI</figcaption>
+        </figure>
+        <figure class="docs-figure">
+          <a href="/public/images/local-ai-6.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-6.png?v=<%= v %>" alt="Done: the cat button appears at the bottom right — click it to chat with your vault" loading="lazy" /></a>
+          <figcaption data-i18n="docs_ai_img6">Done: the cat button appears at the bottom right — click it to chat with your vault</figcaption>
+        </figure>
         <p data-i18n-html="docs_ai_trouble_h"><strong>If it does not connect</strong></p>
         <ul>
           <li data-i18n-html="docs_ai_trouble_ctx">The chat says the conversation does not fit the context window, or answers stay empty: LM Studio loads models with only <code>4096</code> tokens by default. Reload the model with a context length of <code>8192</code> or more.</li>

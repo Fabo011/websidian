@@ -52,6 +52,7 @@ A small, self-hosted Obsidian-like markdown knowledge app.
   daily "since your last visit" briefing note, and a monthly token limit.
   Chats are saved as notes in `AI/Chats` (rename/reopen/delete), your own
   prompts live in `AI/Prompts`, standing instructions in `AI/Instructions.md`.
+  How it works technically: [README_AI_FEATURE.md](./README_AI_FEATURE.md)
   Enable it under **Settings → AI**
 - **Autosave:** edits to notes, drawings and boards are written to your storage
   a couple of seconds after you stop typing (throttled so it never hammers the

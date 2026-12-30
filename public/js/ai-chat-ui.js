@@ -23,6 +23,7 @@
   let sendBtn;
   let footNote;
   let histView;
+  let loader = null;
   let promptMenu;
   let chatNameBtn;
   const H = () => window.WOAiHistory;
@@ -197,7 +198,44 @@
   }
 
   function scrollDown() {
+    // The running cat always sits below the newest entry while it is shown.
+    if (loader && loader.isConnected && loader !== log.lastElementChild) log.appendChild(loader);
     log.scrollTop = log.scrollHeight;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Running cat: shown while the model works, until its answer streams in
+  // ---------------------------------------------------------------------------
+
+  // Static markup (no user data). Legs swing, body bobs, the ground runs by.
+  const RUN_CAT_SVG =
+    '<svg viewBox="0 0 64 40" aria-hidden="true" focusable="false">' +
+    '<line class="ai-run-ground" x1="2" y1="38" x2="62" y2="38"/>' +
+    '<g class="ai-run-legs-a"><line x1="22" y1="24" x2="18" y2="34"/><line x1="41" y1="24" x2="45" y2="34"/></g>' +
+    '<g class="ai-run-legs-b"><line x1="22" y1="24" x2="26" y2="34"/><line x1="41" y1="24" x2="37" y2="34"/></g>' +
+    '<g class="ai-run-body">' +
+    '<path class="ai-run-tail" d="M17 19 C9 18 6 11 9 5"/>' +
+    '<ellipse cx="31" cy="20" rx="15" ry="7.5"/>' +
+    '<circle cx="47" cy="14" r="7"/>' +
+    '<path d="M41.5 10 L43 2.5 L47.5 7.5 Z M48.5 7.5 L53 2.5 L53.5 10.5 Z"/>' +
+    '<circle class="ai-run-eye" cx="50" cy="13" r="1.3"/>' +
+    '</g></svg>';
+
+  function showLoader() {
+    if (!loader) {
+      loader = h('div', 'ai-run-cat');
+      loader.setAttribute('role', 'status');
+      loader.innerHTML = RUN_CAT_SVG;
+      const label = h('span', 'ai-sr-only');
+      loader.appendChild(label);
+    }
+    loader.lastChild.textContent = t('ai_working');
+    log.appendChild(loader);
+    scrollDown();
+  }
+
+  function hideLoader() {
+    if (loader) loader.remove();
   }
 
   // ---------------------------------------------------------------------------
@@ -342,6 +380,7 @@
         btns.appendChild(all);
       }
       card.appendChild(btns);
+      hideLoader();
       log.appendChild(card);
       scrollDown();
       apply.focus();
@@ -416,6 +455,7 @@
     addUser(text);
     running = new AbortController();
     setRunning(true);
+    showLoader();
     let bubble = null;
     let thinking = null;
     if (conv.instructions === undefined) conv.instructions = await H().instructions();
@@ -433,6 +473,7 @@
         onStep() {
           bubble = null;
           thinking = null;
+          showLoader();
         },
         onReasoning(delta) {
           if (!thinking) thinking = addThinking();
@@ -440,6 +481,7 @@
         },
         onText(delta) {
           if (thinking) thinking.done();
+          hideLoader();
           if (!bubble) bubble = addAssistant();
           bubble.append(delta);
         },
@@ -447,15 +489,20 @@
           if (thinking) thinking.done();
           thinking = null;
           bubble = null;
+          hideLoader();
           return addStep(summary);
         },
-        onToolEnd: finishStep,
+        onToolEnd: (step, r) => {
+          finishStep(step, r);
+          showLoader();
+        },
         onNotice: addNotice,
         confirm: confirmCard,
       },
     );
     running = null;
     setRunning(false);
+    hideLoader();
     if (thinking) thinking.done();
     S.recordUsage(res.tokens);
     try {
@@ -483,9 +530,11 @@
   // ---------------------------------------------------------------------------
 
   function addThinking() {
-    const box = h('details', 'ai-thinking is-running');
+    // Collapsed by default: the running cat shows progress, the model's
+    // reasoning stays one click away.
+    const box = h('details', 'ai-thinking');
     const sum = h('summary');
-    sum.append(icon('lightbulb'), h('span', null, t('ai_thinking')));
+    sum.append(icon('lightbulb'), h('span', null, t('ai_thought')));
     const body = h('div', 'ai-thinking-text');
     box.append(sum, body);
     log.appendChild(box);
@@ -495,12 +544,9 @@
       append(d) {
         text += d;
         body.textContent = text;
-        scrollDown();
+        if (box.open) scrollDown();
       },
-      done() {
-        box.classList.remove('is-running');
-        sum.lastChild.textContent = t('ai_thought');
-      },
+      done() {},
     };
   }
 

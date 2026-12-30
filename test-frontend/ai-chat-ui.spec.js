@@ -16,6 +16,7 @@ window.requestAnimationFrame = (fn) => setTimeout(fn, 0);
 
 require('../public/js/ai-store.js');
 require('../public/js/ai-agent.js');
+window.WOAiHistory = { instructions: async () => '', save: async () => null, enabled: () => false };
 require('../public/js/ai-chat-ui.js');
 
 const S = window.WOAiStore;
@@ -65,5 +66,31 @@ describe('cat agent button', () => {
     await setState({ userEnabled: true });
     const body = global.api.mock.calls.find((c) => c[1] === '/api/ai/settings')[2];
     expect(body).toEqual({ config: 'QQ==' });
+  });
+});
+
+describe('running cat', () => {
+  it('runs while the model works and leaves when the answer streams in', async () => {
+    await setState({ userEnabled: true });
+    if (panel().hidden) fab().click();
+    let release;
+    const gate = new Promise((r) => (release = r));
+    const runSpy = jest.spyOn(window.WOAiAgent, 'run').mockImplementation(async (conv, text, opts, hooks) => {
+      await gate;
+      hooks.onText('Hello');
+      return { ok: true, tokens: 1 };
+    });
+    const input = panel().querySelector('.ai-input');
+    input.value = 'hi';
+    panel().querySelector('.ai-compose').dispatchEvent(new Event('submit', { cancelable: true }));
+    await new Promise((r) => setTimeout(r, 0));
+    const cat = panel().querySelector('.ai-run-cat');
+    expect(cat).not.toBeNull();
+    expect(cat.getAttribute('role')).toBe('status');
+    expect(cat.querySelector('svg')).not.toBeNull();
+    release();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(panel().querySelector('.ai-run-cat')).toBeNull();
+    runSpy.mockRestore();
   });
 });

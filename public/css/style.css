@@ -2923,6 +2923,19 @@ pre.hljs code { background: transparent; padding: 0; }
   border-radius: 10px;
   background: #ffffff;
 }
+.docs-figure { margin: 8px 0 20px; }
+.docs-figure a { display: block; }
+.docs-figure .docs-shot { margin: 0; background: transparent; max-width: min(100%, 760px); }
+.docs-figure figcaption { margin-top: 6px; font-size: 13px; color: var(--text-muted); }
+.docs-callout {
+  margin: 8px 0 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.docs-callout p { margin: 4px 0; }
 .docs-table-wrap { margin: 8px 0 18px; }
 .docs-table {
   border-collapse: collapse;
