@@ -151,6 +151,27 @@ export class User {
   @Column({ type: 'boolean', default: false })
   cancelAtPeriodEnd: boolean;
 
+  // --- AI Mode (bring-your-own model) --------------------------------------
+  // The provider list (endpoint, model, API key) is encrypted in the browser
+  // with the vault key before it is sent, so the server stores an opaque blob
+  // it can never read. Columns live on the user row so deleting the account
+  // removes them with it.
+
+  /** Whether the user switched AI Mode on. */
+  @Column({ type: 'boolean', default: false })
+  aiEnabled: boolean;
+
+  /** VK-encrypted AI settings blob (base64). Opaque to the server. */
+  @Column({ type: 'text', nullable: true })
+  aiConfig: string | null;
+
+  /**
+   * Local calendar day (YYYY-MM-DD, the client's time zone) of the last daily
+   * briefing, so only one device generates it per day.
+   */
+  @Column({ type: 'varchar', nullable: true })
+  aiLastBriefingDay: string | null;
+
   @CreateDateColumn()
   createdAt: Date;
 }

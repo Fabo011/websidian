@@ -78,6 +78,12 @@ dependency-specific gotchas (otplib pin, cache-busting, lockfile/Node version).
      matching `test-frontend/*.spec.js` — tests are part of the feature, not a
      follow-up.
 
+11. **Update the landing page and the documentation page** (`views/landing.ejs`,
+   `views/docs.ejs`) whenever a user-visible feature is added or changed: a
+   short, clear feature line/card on the landing page, and a short user section
+   plus self-hoster notes (new env vars) in the docs. Their strings go through
+   i18n like any other UI text (en **and** de).
+
 ## Commands
 
 ```bash

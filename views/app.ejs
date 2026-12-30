@@ -3,6 +3,7 @@
 <head>
   <%- include('partials/head', { title: 'websidian' }) %>
   <link rel="stylesheet" href="/public/js/excalidraw-bundle.css?v=<%= v %>" />
+  <link rel="stylesheet" href="/public/css/ai.css?v=<%= v %>" />
 </head>
 <body class="app" data-username="<%= username %>"
       data-user-storage="<%= typeof userStorageEnabled !== 'undefined' && userStorageEnabled ? '1' : '' %>"
@@ -439,6 +440,9 @@
           <% if (typeof chatEnabled === 'undefined' || chatEnabled) { %>
           <button class="settings-nav-item" type="button" data-pane="chat" role="tab"><i class="bi bi-chat-dots"></i> <span data-i18n="nav_chat">Chat</span></button>
           <% } %>
+          <% if (typeof aiEnabled === 'undefined' || aiEnabled) { %>
+          <button class="settings-nav-item" type="button" data-pane="ai" role="tab"><i class="bi bi-stars"></i> <span data-i18n="nav_ai">AI</span></button>
+          <% } %>
           <button class="settings-nav-item" type="button" data-pane="plan" role="tab" hidden><i class="bi bi-stars"></i> <span data-i18n="plan">Plan</span></button>
           <button class="settings-nav-item" type="button" data-pane="security" role="tab"><i class="bi bi-shield-lock"></i> <span data-i18n="security">Security</span></button>
           <button class="settings-nav-item" type="button" data-pane="account" role="tab"><i class="bi bi-person-gear"></i> <span data-i18n="nav_account">Account</span></button>
@@ -539,6 +543,126 @@
           </div>
           <div class="settings-group">
             <p class="settings-hint" data-i18n="chat_settings_about">Chats are end-to-end encrypted. Messages are encrypted in your browser and the history is stored only in your own connected file storage — never on the server.</p>
+          </div>
+        </section>
+        <% } %>
+
+        <!-- AI Mode -->
+        <% if (typeof aiEnabled === 'undefined' || aiEnabled) { %>
+        <section class="settings-pane" data-pane="ai" role="tabpanel" hidden>
+          <h2 class="settings-pane-title"><span data-i18n="nav_ai">AI</span></h2>
+
+          <div class="settings-group">
+            <h3 class="settings-group-title"><i class="bi bi-stars"></i> <span data-i18n="ai_mode_title">AI Mode</span></h3>
+            <label class="settings-check">
+              <input type="checkbox" id="ai-enabled-toggle" />
+              <span data-i18n="ai_mode_label">Enable AI Mode</span>
+            </label>
+            <p class="settings-hint" data-i18n="ai_mode_hint">Chat with your vault: ask questions, search, and let the cat agent create, edit, rename or delete notes — every change needs your confirmation. You choose and pay the model yourself; websidian adds no AI costs.</p>
+            <div class="settings-callout" id="ai-enc-note" hidden>
+              <i class="bi bi-shield-lock"></i>
+              <span data-i18n="ai_enc_note">Your vault is encrypted. The AI searches your notes with keyword search inside this browser, so it may find less than in an unencrypted vault. Creating and editing files works fully.</span>
+            </div>
+            <div class="settings-callout settings-callout-warn" id="ai-locked-note" hidden>
+              <i class="bi bi-lock"></i>
+              <span data-i18n="ai_locked_note">Your AI settings could not be unlocked yet. Unlock your vault and reopen this page.</span>
+            </div>
+          </div>
+
+          <div class="settings-group" id="ai-models-group">
+            <h3 class="settings-group-title"><i class="bi bi-cpu"></i> <span data-i18n="ai_models_title">Model</span></h3>
+            <p class="settings-hint" data-i18n="ai_models_hint">Connect a local, self-hosted or cloud model. Calls go directly from your browser to the model — your notes never pass through websidian unless you turn on the server route.</p>
+            <ul id="ai-provider-list" class="ai-provider-list"></ul>
+            <p id="ai-provider-empty" class="settings-hint" data-i18n="ai_provider_none">No model connected yet.</p>
+            <div class="ai-provider-actions">
+              <button id="ai-server-btn" class="btn-primary" type="button" hidden><i class="bi bi-hdd-network"></i> <span id="ai-server-btn-label"></span></button>
+              <button id="ai-openrouter-btn" class="btn-primary" type="button"><i class="bi bi-box-arrow-in-right"></i> <span data-i18n="ai_openrouter_btn">Sign in with OpenRouter</span></button>
+              <button id="ai-add-custom" class="btn-ghost" type="button"><i class="bi bi-plus-lg"></i> <span data-i18n="ai_add_custom">Add custom endpoint</span></button>
+            </div>
+            <p class="settings-hint" data-i18n="ai_openrouter_hint">OpenRouter gives you one account for hundreds of models (Claude, GPT, Gemini, Mistral, Llama …). Set a credit limit for the key in your OpenRouter dashboard so costs can never surprise you.</p>
+
+            <form id="ai-provider-form" class="ai-provider-form" hidden autocomplete="off">
+              <h4 id="ai-form-title" class="ai-form-title" data-i18n="ai_form_title_add">Custom endpoint</h4>
+              <label class="ai-field">
+                <span data-i18n="ai_field_name">Name</span>
+                <input id="ai-f-name" class="modal-input" type="text" maxlength="60" placeholder="Ollama" />
+              </label>
+              <label class="ai-field" id="ai-f-url-row">
+                <span data-i18n="ai_field_url">Base URL (OpenAI-compatible)</span>
+                <input id="ai-f-url" class="modal-input" type="url" inputmode="url" placeholder="http://localhost:11434/v1" />
+              </label>
+              <label class="ai-field" id="ai-f-key-row">
+                <span data-i18n="ai_field_key">API key (optional for local models)</span>
+                <input id="ai-f-key" class="modal-input" type="password" autocomplete="new-password" />
+              </label>
+              <label class="ai-field">
+                <span data-i18n="ai_field_model">Model</span>
+                <input id="ai-f-model" class="modal-input" type="text" list="ai-f-models" placeholder="llama3.1" />
+                <datalist id="ai-f-models"></datalist>
+              </label>
+              <label class="settings-check" id="ai-f-relay-row" hidden>
+                <input type="checkbox" id="ai-f-relay" />
+                <span data-i18n="ai_field_relay">Route via websidian server (for endpoints without CORS)</span>
+              </label>
+              <p class="settings-hint" id="ai-f-relay-hint" hidden data-i18n="ai_field_relay_hint">Only for public https endpoints. Your prompts then pass through this server in plaintext; they are never stored or logged.</p>
+              <p class="settings-hint" id="ai-f-local-hint" hidden></p>
+              <div class="settings-callout" id="ai-f-server-note" hidden>
+                <i class="bi bi-info-circle"></i>
+                <span data-i18n="ai_server_note">This model is run by the operator of this websidian server. Your questions and the note excerpts the AI reads are sent through this server to that model, unencrypted — choose your own model instead if that is not acceptable for your vault.</span>
+              </div>
+              <p id="ai-f-status" class="settings-hint" role="status" aria-live="polite"></p>
+              <div class="ai-form-actions">
+                <button id="ai-f-test" class="btn-ghost" type="button" data-i18n="ai_test_btn">Test connection</button>
+                <button id="ai-f-save" class="btn-primary" type="submit" data-i18n="save">Save</button>
+                <button id="ai-f-cancel" class="btn-ghost" type="button" data-i18n="cancel">Cancel</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="settings-group">
+            <h3 class="settings-group-title"><i class="bi bi-globe2"></i> <span data-i18n="ai_web_title">Web search</span></h3>
+            <label class="settings-check">
+              <input type="checkbox" id="ai-web-toggle" />
+              <span data-i18n="ai_web_label">Let the AI search the web and read web pages</span>
+            </label>
+            <p class="settings-hint" data-i18n="ai_web_hint">Searches run through this server's search service, so no search key is needed in your browser. Only the search words and page addresses leave websidian — never your notes.</p>
+            <p class="settings-hint form-error" id="ai-web-unavailable" hidden data-i18n="ai_web_unavailable">Web search is not configured on this server.</p>
+          </div>
+
+          <div class="settings-group">
+            <h3 class="settings-group-title"><i class="bi bi-clock-history"></i> <span data-i18n="ai_hist_setting_title">Chat history</span></h3>
+            <label class="settings-check">
+              <input type="checkbox" id="ai-savechats-toggle" />
+              <span data-i18n="ai_hist_setting_label">Save my chats in the vault (folder AI/Chats)</span>
+            </label>
+            <p class="settings-hint" data-i18n-html="ai_hist_setting_hint">Each chat is saved as a note you can rename, reopen or delete — encrypted like the rest of your vault. Put reusable prompts as notes in <code>AI/Prompts</code>, and standing instructions for every chat in <code>AI/Instructions.md</code>.</p>
+          </div>
+
+          <div class="settings-group">
+            <h3 class="settings-group-title"><i class="bi bi-sunrise"></i> <span data-i18n="ai_brief_title">Daily briefing</span></h3>
+            <label class="settings-check">
+              <input type="checkbox" id="ai-briefing-toggle" />
+              <span data-i18n="ai_brief_label">Create a briefing of what changed since my last visit</span>
+            </label>
+            <p class="settings-hint" data-i18n="ai_brief_hint">Once a day, when you open websidian, the AI summarizes the notes you changed since the last briefing and saves the summary as a note. It runs in your browser, so it works with encrypted vaults too.</p>
+            <label class="ai-field">
+              <span data-i18n="ai_brief_folder">Briefing folder</span>
+              <input id="ai-briefing-folder" class="modal-input" type="text" maxlength="200" placeholder="Briefings" />
+            </label>
+          </div>
+
+          <div class="settings-group">
+            <h3 class="settings-group-title"><i class="bi bi-speedometer2"></i> <span data-i18n="ai_budget_title">Monthly limit</span></h3>
+            <p class="settings-hint" data-i18n="ai_budget_hint">A soft limit on tokens per month (0 = no limit). The chat stops when it is reached. For a hard cost limit, also set one at your provider.</p>
+            <div class="max-tabs-row">
+              <input type="number" id="ai-budget-input" class="modal-input" min="0" step="10000" inputmode="numeric" />
+              <button id="ai-budget-save" class="btn-primary" type="button" data-i18n="save">Save</button>
+            </div>
+            <p id="ai-budget-used" class="settings-hint"></p>
+          </div>
+
+          <div class="settings-group">
+            <p class="settings-hint" data-i18n="ai_privacy_note">Your model settings and API keys are encrypted in your browser with your vault key; the server cannot read them.</p>
           </div>
         </section>
         <% } %>
@@ -946,5 +1070,18 @@
   <script src="/public/js/chat-ui.js?v=<%= v %>"></script>
   <% } %>
   <script src="/public/js/app.js?v=<%= v %>"></script>
+  <% if (typeof aiEnabled === 'undefined' || aiEnabled) { %>
+  <script src="/public/js/wo-ai-util.js?v=<%= v %>"></script>
+  <script src="/public/js/wo-ai-chatfile.js?v=<%= v %>"></script>
+  <script src="/public/js/ai-store.js?v=<%= v %>"></script>
+  <script src="/public/js/ai-providers.js?v=<%= v %>"></script>
+  <script src="/public/js/ai-vault.js?v=<%= v %>"></script>
+  <script src="/public/js/ai-tools.js?v=<%= v %>"></script>
+  <script src="/public/js/ai-agent.js?v=<%= v %>"></script>
+  <script src="/public/js/ai-history.js?v=<%= v %>"></script>
+  <script src="/public/js/ai-settings.js?v=<%= v %>"></script>
+  <script src="/public/js/ai-chat-ui.js?v=<%= v %>"></script>
+  <script src="/public/js/ai-briefing.js?v=<%= v %>"></script>
+  <% } %>
 </body>
 </html>

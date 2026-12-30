@@ -85,6 +85,44 @@ export interface WebdavConfig {
   basePath: string;
 }
 
+/**
+ * Operator settings for AI Mode. The model itself is always chosen and paid by
+ * the user (OpenRouter sign-in or any OpenAI-compatible endpoint); the agent
+ * runs in the browser so encrypted notes are never decrypted on the server.
+ */
+export interface AiConfig {
+  /** Master switch for AI Mode (AI_ENABLED). Default true. */
+  enabled: boolean;
+  /**
+   * Allow the optional server relay for model endpoints that do not send CORS
+   * headers (AI_RELAY_ENABLED). Prompts then transit this server in plaintext
+   * (never stored or logged). Default false.
+   */
+  relayEnabled: boolean;
+  /** Web search backend for the AI web_search tool (AI_SEARCH_PROVIDER). */
+  searchProvider: AiSearchProvider;
+  /** Base URL of the operator's SearXNG instance (AI_SEARCH_URL). */
+  searchUrl: string;
+  /** API key for Brave Search / Tavily (AI_SEARCH_API_KEY). */
+  searchApiKey: string;
+  /**
+   * Operator-provided model for all users (AI_PROVIDER_URL): base URL of any
+   * OpenAI-compatible server — LM Studio, Ollama, vLLM, LiteLLM, a cloud API.
+   * Empty = none offered. Calls are proxied by this server, so the endpoint may
+   * be internal and its key never reaches a browser.
+   */
+  providerUrl: string;
+  /** Bearer key for {@link providerUrl} (AI_PROVIDER_API_KEY). Optional. */
+  providerApiKey: string;
+  /**
+   * Models users may pick (AI_PROVIDER_MODELS, comma-separated). Empty = every
+   * model the endpoint lists.
+   */
+  providerModels: string[];
+  /** Display name shown to users (AI_PROVIDER_NAME). */
+  providerName: string;
+}
+
 export interface AppConfig {
   port: number;
   jwtSecret: string;
@@ -203,6 +241,8 @@ export interface AppConfig {
    * Configured via CHAT_PENDING_TTL_DAYS. Default 30.
    */
   chatPendingTtlDays: number;
+  /** AI Mode (bring-your-own model) operator settings. See {@link AiConfig}. */
+  ai: AiConfig;
   /** Marketing/pricing copy surfaced on the public landing page. */
   pricing: PricingConfig;
   /** Whether the AGB (terms) page and its footer link are shown. */
@@ -334,6 +374,14 @@ const DEFAULT_THEMES: Record<string, AppTheme> = {
  * maine coon `cat` theme; an unknown value falls back to it rather than
  * leaving the page with no palette.
  */
+/** Web search backends the AI search proxy can use. */
+export type AiSearchProvider = 'none' | 'searxng' | 'brave' | 'tavily';
+
+function parseAiSearchProvider(value: string | undefined): AiSearchProvider {
+  const v = (value || '').trim().toLowerCase();
+  return v === 'searxng' || v === 'brave' || v === 'tavily' ? v : 'none';
+}
+
 function parseDefaultTheme(value: string | undefined): AppTheme {
   const v = (value ?? '').trim().toLowerCase();
   return DEFAULT_THEMES[v] ?? 'cat';
@@ -570,6 +618,19 @@ export default (): { app: AppConfig } => {
         1,
         parseNumber(process.env.CHAT_PENDING_TTL_DAYS, 30),
       ),
+      ai: {
+        enabled: parseBool(process.env.AI_ENABLED, true),
+        relayEnabled: parseBool(process.env.AI_RELAY_ENABLED, false),
+        searchProvider: parseAiSearchProvider(process.env.AI_SEARCH_PROVIDER),
+        searchUrl: process.env.AI_SEARCH_URL?.trim() || '',
+        searchApiKey: process.env.AI_SEARCH_API_KEY?.trim() || '',
+        providerUrl: (process.env.AI_PROVIDER_URL?.trim() || '')
+          .replace(/\/+$/, '')
+          .replace(/\/(chat\/completions|models)$/i, ''),
+        providerApiKey: process.env.AI_PROVIDER_API_KEY?.trim() || '',
+        providerModels: parseList(process.env.AI_PROVIDER_MODELS),
+        providerName: process.env.AI_PROVIDER_NAME?.trim() || 'Server AI',
+      },
       pricing: {
         pricePlus:
           process.env.PRICE_PLUS?.trim() || process.env.PRICE_5GB?.trim() || '',

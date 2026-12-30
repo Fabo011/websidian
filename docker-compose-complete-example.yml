@@ -61,6 +61,16 @@ services:
       DEFAULT_THEME: "${DEFAULT_THEME:-cat}"
       CHAT_ENABLED: "${CHAT_ENABLED:-true}"
       CHAT_PENDING_TTL_DAYS: "${CHAT_PENDING_TTL_DAYS:-30}"
+      # AI Mode: users connect their own model; the agent runs in the browser.
+      AI_ENABLED: "${AI_ENABLED:-true}"
+      AI_RELAY_ENABLED: "${AI_RELAY_ENABLED:-false}"
+      AI_SEARCH_PROVIDER: "${AI_SEARCH_PROVIDER:-none}"
+      AI_SEARCH_URL: "${AI_SEARCH_URL:-}"
+      AI_SEARCH_API_KEY: "${AI_SEARCH_API_KEY:-}"
+      AI_PROVIDER_URL: "${AI_PROVIDER_URL:-}"
+      AI_PROVIDER_API_KEY: "${AI_PROVIDER_API_KEY:-}"
+      AI_PROVIDER_MODELS: "${AI_PROVIDER_MODELS:-}"
+      AI_PROVIDER_NAME: "${AI_PROVIDER_NAME:-Server AI}"
     depends_on:
       - cloudflared
       - postgres

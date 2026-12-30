@@ -42,6 +42,17 @@ A small, self-hosted Obsidian-like markdown knowledge app.
   (PDF/jpg/png), inline `.excalidraw` editing, Obsidian `[[wikilinks]]`,
   filename + client-side content search, folder/`.zip` import &amp; decrypted
   export, light / dark / maine-coon "cat" theme, responsive UI
+- **AI Mode (optional):** a cat agent (bottom right) to chat with your vault —
+  ask questions, search, and let it create, edit, rename or trash notes, each
+  change shown as a diff you confirm. Bring your own model: **Sign in with
+  OpenRouter** or connect any OpenAI-compatible endpoint (local Ollama / LM
+  Studio, self-hosted vLLM, or a cloud API). The agent runs in your browser, so
+  it works with encrypted vaults without the server ever seeing plaintext; API
+  keys are stored encrypted with your vault key. Optional web search, an opt-in
+  daily "since your last visit" briefing note, and a monthly token limit.
+  Chats are saved as notes in `AI/Chats` (rename/reopen/delete), your own
+  prompts live in `AI/Prompts`, standing instructions in `AI/Instructions.md`.
+  Enable it under **Settings → AI**
 - **Autosave:** edits to notes, drawings and boards are written to your storage
   a couple of seconds after you stop typing (throttled so it never hammers the
   backend), with a "last saved" indicator next to the Save button. It syncs
@@ -99,6 +110,20 @@ Copy `.env.example` to `.env` and adjust:
 | `DEFAULT_THEME`     | `cat`                | Theme shown before a user picks their own: `cat` (maine coon palette, cat icons, landing-page mascot), `standard_dark` or `standard_light`. A user's own choice in Account settings always wins and syncs through their vault; unknown values fall back to `cat` |
 | `CHAT_ENABLED`      | `true`               | Enable end-to-end encrypted 1:1 chat (WebSocket at `/ws/chat`). Messages are encrypted in the browser with an ECDH-derived key; the server only relays/queues ciphertext and history lives in each user's own vault storage. `false` hides the feature entirely |
 | `CHAT_PENDING_TTL_DAYS` | `30`             | Days an undelivered (recipient offline) encrypted envelope stays in the transient server queue before the nightly job purges it. Only opaque ciphertext is queued (minimum `1`) |
+
+**AI Mode**
+
+| Variable             | Default | Purpose |
+| -------------------- | ------- | ------- |
+| `AI_ENABLED`         | `true`  | Offer AI Mode: users chat with their vault through a model they choose and pay for ("Sign in with OpenRouter" or any OpenAI-compatible endpoint such as Ollama, LM Studio, vLLM, Mistral). The agent runs in the browser, so encrypted notes are never decrypted on the server; provider keys are stored encrypted with the user's vault key. `false` hides the settings pane, the cat agent button and `/api/ai` |
+| `AI_RELAY_ENABLED`   | `false` | Allow the optional server relay for model endpoints without CORS. Users opt in per endpoint; prompts then pass through the server in plaintext (never stored or logged). Only public `https` URLs ending in `/chat/completions` or `/models` are relayed |
+| `AI_SEARCH_PROVIDER` | `none`  | Web search backend for the AI: `none`, `searxng`, `brave` or `tavily`. Searches are proxied so no search key reaches a browser |
+| `AI_SEARCH_URL`      | —       | Base URL of your SearXNG instance (`AI_SEARCH_PROVIDER=searxng`, JSON format enabled) |
+| `AI_SEARCH_API_KEY`  | —       | API key for Brave Search or Tavily |
+| `AI_PROVIDER_URL`    | —       | Offer your own model to every user: base URL of any OpenAI-compatible server (LM Studio, Ollama, vLLM, llama.cpp, a LiteLLM gateway). Proxied by the server, so it may be internal and its key never reaches a browser; users are told their prompts pass the server |
+| `AI_PROVIDER_API_KEY`| —       | Bearer key for `AI_PROVIDER_URL`, if needed |
+| `AI_PROVIDER_MODELS` | —       | Comma-separated allow-list of model ids users may pick (empty = all listed by the server) |
+| `AI_PROVIDER_NAME`   | `Server AI` | Name users see for the server model |
 
 **Encryption (DB columns at rest)**
 

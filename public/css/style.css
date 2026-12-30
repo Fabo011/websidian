@@ -2647,7 +2647,7 @@ body.tools-resizing { cursor: row-resize; user-select: none; }
 .legal-section { padding: 18px 0; border-top: 1px solid var(--border); }
 .legal-section h2 { font-size: 19px; margin: 0 0 10px; }
 .legal-section p { margin: 0 0 12px; }
-.legal-section ul { margin: 0 0 12px; padding-left: 20px; color: var(--text-muted); }
+.legal-section ul, .legal-section ol { margin: 0 0 12px; padding-left: 20px; color: var(--text-muted); }
 .legal-section li { margin-bottom: 6px; }
 
 /* Footer */

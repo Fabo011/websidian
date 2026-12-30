@@ -131,6 +131,9 @@ async function bootstrap() {
   // Whether end-to-end encrypted chat is enabled, surfaced to the client so the
   // UI can hide the Chat button + settings when the operator disabled it.
   expressInstance.locals.chatEnabled = appConfig.chatEnabled;
+  // Whether AI Mode is offered at all (AI_ENABLED). The client hides the AI
+  // settings pane and the cat agent button when the operator turned it off.
+  expressInstance.locals.aiEnabled = appConfig.ai.enabled;
   // Theme a visitor gets before choosing one (DEFAULT_THEME). Read by the
   // pre-paint script in partials/head.ejs, which runs on every page — hence an
   // app local rather than a per-controller render argument.

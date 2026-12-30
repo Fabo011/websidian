@@ -2772,6 +2772,16 @@
     list: Object.keys(dict),
     t: t,
     apply: apply,
+    /**
+     * Merge a feature's strings into the dictionary (e.g. i18n-ai.js), so
+     * large features keep their translations in their own file instead of
+     * growing this one. Unknown languages are ignored.
+     */
+    extend(entries) {
+      for (const l in entries) {
+        if (dict[l]) Object.assign(dict[l], entries[l]);
+      }
+    },
     name(l) {
       return (dict[l] && dict[l].lang_name) || l;
     },
