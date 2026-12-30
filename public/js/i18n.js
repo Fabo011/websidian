@@ -533,9 +533,9 @@
       deploy_title: 'Ways to run websidian',
       deploy_lead:
         'Three ways to run it, all the same end-to-end encrypted vault. Pick how much infrastructure you want to look after yourself.',
-      deploy_hosted_title: 'Hosted — bring your own storage',
+      deploy_hosted_title: 'Hosted: bring your storage and AI model',
       deploy_hosted_desc:
-        'Use websidian.fabo011-cloud.de. We run the whole infrastructure for you — SSL, web server, the websidian app, PostgreSQL and server security. You only connect your own storage (Mega S4, any S3-compatible bucket, or a Nextcloud/WebDAV server) and pay that provider directly. Nothing to manage except the storage you choose.',
+        'Use websidian.fabo011-cloud.de. You bring your storage (Mega S4, any S3 bucket or Nextcloud/WebDAV) and your AI model (e.g. local in LM Studio). We manage the infrastructure: web hosting, SSL, database, scaling, server security and security patches.',
       deploy_managed_title: 'Fully managed',
       deploy_soon: 'Coming soon',
       deploy_managed_desc:
@@ -1083,10 +1083,10 @@
       pricing_more: 'Need more storage?',
       pricing_contact_us: 'Contact us.',
       cat_hero_line:
-        'Zero-knowledge encryption, guarded by a cat. She could not read your notes if she wanted to — and she absolutely wanted to.',
+        'Dogs sniff things out. Cats keep secrets. Your notes are end-to-end encrypted and guarded by a cat.',
       hero_title: 'Your knowledge vault, in the browser.',
       hero_lead:
-        'websidian is an open-source, privacy-first knowledge vault you reach from any browser. Take notes, organize nested folders, sketch with Excalidraw and read PDFs — all online, with nothing to install. Everything is end-to-end encrypted in your browser, so only you can read your vault — not even the server can.',
+        'websidian is an open-source, privacy-first knowledge vault you reach from any browser. Take notes, organize nested folders, sketch with Excalidraw and read PDFs — all online, with nothing to install. Everything is end-to-end encrypted in your browser, so only you can read your vault — not even the server can. Ask your notes with the Cat Agent, a private AI that can run fully on your own computer.',
       hero_open: 'Open your vault',
       hero_create_free: 'Create a free account',
       hero_selfhost: 'Self-hosting',
@@ -1853,9 +1853,9 @@
       deploy_title: 'Wege, websidian zu betreiben',
       deploy_lead:
         'Drei Betriebsarten, immer derselbe Ende-zu-Ende verschlüsselte Tresor. Wähle, wie viel Infrastruktur du selbst betreuen möchtest.',
-      deploy_hosted_title: 'Gehostet — eigenen Speicher verbinden',
+      deploy_hosted_title: 'Gehostet: eigenen Speicher und eigenes KI-Modell mitbringen',
       deploy_hosted_desc:
-        'Nutze websidian.fabo011-cloud.de. Wir betreiben die gesamte Infrastruktur für dich — SSL, Webserver, die websidian-App, PostgreSQL und Server-Sicherheit. Du verbindest nur deinen eigenen Speicher (Mega S4, einen beliebigen S3-kompatiblen Bucket oder einen Nextcloud-/WebDAV-Server) und zahlst direkt bei diesem Anbieter. Außer dem gewählten Speicher gibt es nichts zu verwalten.',
+        'Nutze websidian.fabo011-cloud.de. Du bringst deinen Speicher (Mega S4, jeder S3-Bucket oder Nextcloud/WebDAV) und dein KI-Modell (z. B. lokal in LM Studio) mit. Wir kümmern uns um die Infrastruktur: Webhosting, SSL, Datenbank, Skalierung, Serversicherheit und Sicherheitsupdates.',
       deploy_managed_title: 'Voll verwaltet',
       deploy_soon: 'Bald verfügbar',
       deploy_managed_desc:
@@ -2408,10 +2408,10 @@
       pricing_more: 'Mehr Speicher nötig?',
       pricing_contact_us: 'Kontaktiere uns.',
       cat_hero_line:
-        'Zero-Knowledge-Verschlüsselung, bewacht von einer Katze. Sie könnte deine Notizen nicht lesen, selbst wenn sie wollte — und wollen wollte sie sehr.',
+        'Hunde schnüffeln. Katzen schweigen. Deine Notizen sind Ende-zu-Ende-verschlüsselt und bewacht von einer Katze.',
       hero_title: 'Dein Wissens-Tresor – im Browser.',
       hero_lead:
-        'websidian ist ein quelloffener, datenschutzorientierter Wissens-Tresor, den du aus jedem Browser erreichst. Notizen schreiben, verschachtelte Ordner organisieren, mit Excalidraw skizzieren und PDFs lesen – alles online, ohne Installation. Alles wird Ende-zu-Ende in deinem Browser verschlüsselt, sodass nur du deinen Tresor lesen kannst – nicht einmal der Server.',
+        'websidian ist ein quelloffener, datenschutzorientierter Wissens-Tresor, den du aus jedem Browser erreichst. Notizen schreiben, verschachtelte Ordner organisieren, mit Excalidraw skizzieren und PDFs lesen – alles online, ohne Installation. Alles wird Ende-zu-Ende in deinem Browser verschlüsselt, sodass nur du deinen Tresor lesen kannst – nicht einmal der Server. Frag deine Notizen mit dem Katzen-Agenten, einer privaten KI, die komplett auf deinem eigenen Computer laufen kann.',
       hero_open: 'Tresor öffnen',
       hero_create_free: 'Kostenloses Konto erstellen',
       hero_selfhost: 'Self-Hosting',

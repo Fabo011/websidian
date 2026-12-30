@@ -49,6 +49,12 @@ describe('base URLs', () => {
   it('strips pasted endpoint paths and trailing slashes', () => {
     expect(U.normalizeBaseUrl(' https://api.x.com/v1/chat/completions/ ')).toBe('https://api.x.com/v1');
     expect(U.normalizeBaseUrl('http://localhost:1234/v1/models')).toBe('http://localhost:1234/v1');
+    // Bare host: /v1 is added (LM Studio answers "Unexpected endpoint" otherwise).
+    expect(U.normalizeBaseUrl('http://127.0.0.1:1234')).toBe('http://127.0.0.1:1234/v1');
+    expect(U.normalizeBaseUrl('http://localhost:11434/')).toBe('http://localhost:11434/v1');
+    expect(U.normalizeBaseUrl('http://127.0.0.1:1234/chat/completions')).toBe('http://127.0.0.1:1234/v1');
+    expect(U.normalizeBaseUrl('https://api.groq.com/openai/v1')).toBe('https://api.groq.com/openai/v1');
+    expect(U.providerEndpoints({ type: 'openai', baseUrl: 'http://127.0.0.1:1234' }).chat).toBe('http://127.0.0.1:1234/v1/chat/completions');
   });
   it('validates scheme and refuses credentials', () => {
     expect(U.checkBaseUrl('ftp://x').ok).toBe(false);

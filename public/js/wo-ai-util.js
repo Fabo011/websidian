@@ -117,7 +117,18 @@
     let u = String(url || '').trim();
     u = u.replace(/\/+$/, '');
     u = u.replace(/\/(chat\/completions|completions|models)$/i, '');
-    return u.replace(/\/+$/, '');
+    u = u.replace(/\/+$/, '');
+    // A bare host (http://localhost:1234) is never an OpenAI-compatible base:
+    // LM Studio, Ollama, vLLM and llama.cpp all serve it under /v1.
+    try {
+      const parsed = new URL(u);
+      if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && (parsed.pathname === '' || parsed.pathname === '/') && !parsed.search) {
+        u = parsed.origin + '/v1';
+      }
+    } catch (e) {
+      /* not a URL: checkBaseUrl reports it */
+    }
+    return u;
   }
 
   /** Validate a user-entered OpenAI-compatible base URL. */
