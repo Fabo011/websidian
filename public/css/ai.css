@@ -414,3 +414,56 @@
 .ai-prompt-item:hover { background: var(--row-hover); }
 .ai-prompt-hint { margin: 6px; font-size: 11.5px; color: var(--text-muted); }
 .ai-prompt-menu .btn-ghost { align-self: flex-start; margin: 0 6px; }
+
+/* ---------- live connection status ---------- */
+.ai-conn { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.ai-conn[hidden] { display: none; }
+.ai-conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); flex: none; }
+.ai-conn.is-online .ai-conn-dot { background: #3fb950; }
+.ai-conn.is-warn .ai-conn-dot { background: #d9930b; }
+.ai-conn.is-offline { color: var(--danger); }
+.ai-conn.is-offline .ai-conn-dot { background: var(--danger); }
+.ai-conn.is-checking .ai-conn-dot, .ai-conn.is-unknown .ai-conn-dot { animation: ai-conn-blink 1s ease-in-out infinite; }
+@keyframes ai-conn-blink { 50% { opacity: 0.3; } }
+
+.ai-conn-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  border-bottom: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+.ai-conn-banner[hidden] { display: none; }
+.ai-conn-banner > .bi { color: var(--danger); font-size: 16px; line-height: 1.3; flex: none; }
+.ai-conn-banner-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ai-conn-banner .btn-ghost { flex: none; }
+
+/* status dot on the cat button */
+.ai-fab::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: transparent;
+  display: none;
+}
+.ai-fab.is-offline::after { display: block; background: var(--danger); }
+.ai-fab.is-warn::after { display: block; background: #d9930b; }
+
+.ai-badge.is-bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+.ai-conn-note { color: var(--danger); }
+.ai-conn-note[hidden] { display: none; }
+
+@media (max-width: 700px) {
+  .ai-conn-banner { flex-wrap: wrap; }
+  .ai-conn-banner .btn-ghost { margin-left: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-conn-dot { animation: none !important; }
+}

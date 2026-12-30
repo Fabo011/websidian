@@ -1086,7 +1086,7 @@
         'Dogs sniff things out. Cats keep secrets. Your notes are end-to-end encrypted and guarded by a cat.',
       hero_title: 'Your knowledge vault, in the browser.',
       hero_lead:
-        'websidian is an open-source, privacy-first knowledge vault you reach from any browser. Take notes, organize nested folders, sketch with Excalidraw and read PDFs — all online, with nothing to install. Everything is end-to-end encrypted in your browser, so only you can read your vault — not even the server can. Ask your notes with the Cat Agent, a private AI that can run fully on your own computer.',
+        'websidian is an open-source, privacy-first knowledge vault you reach from any browser. Take notes, organize nested folders, sketch with Excalidraw and read PDFs — all online, with nothing to install. Everything is end-to-end encrypted in your browser, so only you can read your vault — not even the server can. The Cat Agent, a private AI that can run fully on your own computer, answers questions about your notes and creates, edits, renames or deletes them for you.',
       hero_open: 'Open your vault',
       hero_create_free: 'Create a free account',
       hero_selfhost: 'Self-hosting',
@@ -2411,7 +2411,7 @@
         'Hunde schnüffeln. Katzen schweigen. Deine Notizen sind Ende-zu-Ende-verschlüsselt und bewacht von einer Katze.',
       hero_title: 'Dein Wissens-Tresor – im Browser.',
       hero_lead:
-        'websidian ist ein quelloffener, datenschutzorientierter Wissens-Tresor, den du aus jedem Browser erreichst. Notizen schreiben, verschachtelte Ordner organisieren, mit Excalidraw skizzieren und PDFs lesen – alles online, ohne Installation. Alles wird Ende-zu-Ende in deinem Browser verschlüsselt, sodass nur du deinen Tresor lesen kannst – nicht einmal der Server. Frag deine Notizen mit dem Katzen-Agenten, einer privaten KI, die komplett auf deinem eigenen Computer laufen kann.',
+        'websidian ist ein quelloffener, datenschutzorientierter Wissens-Tresor, den du aus jedem Browser erreichst. Notizen schreiben, verschachtelte Ordner organisieren, mit Excalidraw skizzieren und PDFs lesen – alles online, ohne Installation. Alles wird Ende-zu-Ende in deinem Browser verschlüsselt, sodass nur du deinen Tresor lesen kannst – nicht einmal der Server. Der Katzen-Agent, eine private KI, die komplett auf deinem eigenen Computer laufen kann, beantwortet Fragen zu deinen Notizen und erstellt, bearbeitet, benennt oder löscht sie für dich.',
       hero_open: 'Tresor öffnen',
       hero_create_free: 'Kostenloses Konto erstellen',
       hero_selfhost: 'Self-Hosting',

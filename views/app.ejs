@@ -573,6 +573,7 @@
             <h3 class="settings-group-title"><i class="bi bi-cpu"></i> <span data-i18n="ai_models_title">Model</span></h3>
             <p class="settings-hint" data-i18n="ai_models_hint">Connect a local, self-hosted or cloud model. Calls go directly from your browser to the model — your notes never pass through websidian unless you turn on the server route.</p>
             <ul id="ai-provider-list" class="ai-provider-list"></ul>
+            <p class="settings-hint ai-conn-note" id="ai-conn-note" role="status" hidden></p>
             <p id="ai-provider-empty" class="settings-hint" data-i18n="ai_provider_none">No model connected yet.</p>
             <div class="ai-provider-actions">
               <button id="ai-server-btn" class="btn-primary" type="button" hidden><i class="bi bi-hdd-network"></i> <span id="ai-server-btn-label"></span></button>
@@ -1075,6 +1076,7 @@
   <script src="/public/js/wo-ai-chatfile.js?v=<%= v %>"></script>
   <script src="/public/js/ai-store.js?v=<%= v %>"></script>
   <script src="/public/js/ai-providers.js?v=<%= v %>"></script>
+  <script src="/public/js/ai-status.js?v=<%= v %>"></script>
   <script src="/public/js/ai-vault.js?v=<%= v %>"></script>
   <script src="/public/js/ai-tools.js?v=<%= v %>"></script>
   <script src="/public/js/ai-agent.js?v=<%= v %>"></script>

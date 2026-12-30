@@ -24,6 +24,9 @@
   let footNote;
   let histView;
   let loader = null;
+  let connEl;
+  let connBanner;
+  const ST = () => window.WOAiStatus;
   let promptMenu;
   let chatNameBtn;
   const H = () => window.WOAiHistory;
@@ -80,7 +83,9 @@
     chatNameBtn.type = 'button';
     chatNameBtn.dataset.i18nAttr = 'title:ai_hist_rename';
     chatNameBtn.addEventListener('click', renameCurrent);
-    titleWrap.append(title, model, chatNameBtn);
+    connEl = h('span', 'ai-conn');
+    connEl.setAttribute('role', 'status');
+    titleWrap.append(title, model, connEl, chatNameBtn);
     const histBtn = h('button', 'icon-btn');
     histBtn.type = 'button';
     histBtn.dataset.i18nAttr = 'title:ai_hist_open;aria-label:ai_hist_open';
@@ -138,7 +143,11 @@
     row.append(promptBtn, input, sendBtn);
     foot.append(promptMenu, row, footNote);
 
-    panel.append(head, log, histView, foot);
+    connBanner = h('div', 'ai-conn-banner');
+    connBanner.hidden = true;
+    connBanner.setAttribute('role', 'alert');
+
+    panel.append(head, connBanner, log, histView, foot);
     document.body.append(fab, panel);
     panel.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || document.querySelector('#modal-overlay:not([hidden])')) return;
@@ -167,6 +176,54 @@
         })
       : t('ai_foot_hint');
     renderChatName();
+    renderConn();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Live connection status (the model may sit on a sleeping laptop)
+  // ---------------------------------------------------------------------------
+
+  function renderConn() {
+    const p = S.provider();
+    const st = p && ST() ? ST().get(p.id) : { status: 'unknown' };
+    const status = st.status === 'online' && st.error ? 'warn' : st.status;
+    const key = {
+      online: 'ai_conn_online',
+      warn: 'ai_conn_model_missing',
+      offline: 'ai_conn_offline',
+      checking: 'ai_conn_checking',
+      unknown: 'ai_conn_checking',
+    }[status];
+    connEl.className = 'ai-conn is-' + status;
+    connEl.textContent = '';
+    connEl.append(h('span', 'ai-conn-dot'), h('span', null, t(key)));
+    connEl.hidden = !p;
+    fab.classList.toggle('is-offline', status === 'offline');
+    fab.classList.toggle('is-warn', status === 'warn');
+    const label = status === 'offline' ? t('ai_fab_offline') : t('ai_fab_label');
+    fab.title = label;
+    fab.setAttribute('aria-label', label);
+
+    connBanner.hidden = !(status === 'offline' || status === 'warn');
+    if (connBanner.hidden) return;
+    connBanner.textContent = '';
+    const name = (p && (p.name || p.baseUrl)) || '';
+    const text = h('div', 'ai-conn-banner-text');
+    text.append(
+      h('strong', null, t(status === 'offline' ? 'ai_conn_offline_title' : 'ai_conn_model_missing')),
+      h('span', null, status === 'offline' ? t('ai_conn_offline_msg', { name }) : t('ai_conn_missing_msg', { name, model: p.model })),
+    );
+    const retry = h('button', 'btn-ghost btn-sm', t('ai_conn_retry'));
+    retry.type = 'button';
+    retry.addEventListener('click', () => {
+      retry.disabled = true;
+      ST()
+        .checkActive({ force: true })
+        .finally(() => {
+          retry.disabled = false;
+        });
+    });
+    connBanner.append(icon(status === 'offline' ? 'wifi-off' : 'exclamation-triangle'), text, retry);
   }
 
   function renderChatName() {
@@ -176,6 +233,7 @@
   }
 
   function open() {
+    if (ST()) ST().setPanelOpen(true);
     panel.hidden = false;
     fab.classList.add('is-open');
     document.body.classList.add('ai-panel-open');
@@ -183,6 +241,7 @@
   }
 
   function close() {
+    if (ST()) ST().setPanelOpen(false);
     panel.hidden = true;
     fab.classList.remove('is-open');
     document.body.classList.remove('ai-panel-open');
@@ -503,6 +562,7 @@
     running = null;
     setRunning(false);
     hideLoader();
+    if (ST() && !res.aborted) ST().report(provider.id, res.ok, res.error);
     if (thinking) thinking.done();
     S.recordUsage(res.tokens);
     try {
@@ -771,6 +831,7 @@
   function init() {
     build();
     S.onChange(refresh);
+    if (window.WOAiStatus) window.WOAiStatus.onChange(renderConn);
     document.addEventListener('wo-langchange', () => {
       window.I18N.apply(panel);
       fab.title = t('ai_fab_label');
