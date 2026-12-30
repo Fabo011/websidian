@@ -27,13 +27,14 @@
            attribute, so EJS cannot branch on it here. -->
       <img class="hero-cat" src="/public/images/cat-hero.svg?v=<%= v %>" alt=""
            width="154" height="176" aria-hidden="true" />
-      <p class="hero-cat-line" data-i18n="cat_hero_line">Zero-knowledge encryption, guarded by a cat. She could not read your notes if she wanted to &mdash; and she absolutely wanted to.</p>
+      <p class="hero-cat-line" data-i18n="cat_hero_line">Dogs sniff things out. Cats keep secrets. Your notes are end-to-end encrypted and guarded by a cat.</p>
       <h1 data-i18n="hero_title">Your knowledge vault, in the browser.</h1>
       <p class="hero-lead" data-i18n="hero_lead">
         websidian is an open-source, privacy-first knowledge vault you reach from any
         browser. Take notes, organize nested folders, sketch with Excalidraw and read PDFs &mdash;
         all online, with nothing to install. Everything is end-to-end encrypted in your browser,
         so only you can read your vault &mdash; not even the server can.
+        Ask your notes with the Cat Agent, a private AI that can run fully on your own computer.
       </p>
       <div class="hero-actions">
         <a class="btn-primary btn-inline" href="/login" data-i18n="hero_open">Open your vault</a>
@@ -111,12 +112,8 @@
           </p>
         </div>
         <div class="compare-card">
-          <h3 data-i18n="card_ai_h">Bring your own AI</h3>
-          <p data-i18n="card_ai_p">
-            Ask your vault questions and let the cat agent write, tidy and rename notes &mdash;
-            every change needs your OK. Use a local model, your own provider or the one your
-            server offers. It runs in your browser, so it works with encrypted vaults.
-          </p>
+          <h3><a class="text-link" href="/docs#ai-quickstart" data-i18n="card_ai_h">Your private AI, fully local</a></h3>
+          <p data-i18n="card_ai_p">Ask your vault questions and let the cat agent write, tidy and rename notes. Every change needs your OK. Run the model on your own computer for full privacy, or use your own provider. It runs in your browser, so it works with encrypted vaults.</p>
         </div>
         <div class="compare-card">
           <h3 data-i18n="card_oss_h">Open source</h3>
@@ -134,6 +131,19 @@
         All the everyday building blocks you need available
         online.
       </p>
+      <div class="cat-agent-feature" id="cat-agent">
+        <span class="cat-agent-icon" aria-hidden="true"></span>
+        <div class="cat-agent-body">
+          <h3><span data-i18n="cat_agent_h">Cat Agent: AI on your own computer</span></h3>
+          <p data-i18n="cat_agent_lead">Chat with your notes, find things, let the agent write and tidy them up. The AI model runs completely on your computer. Your notes never go to an AI company.</p>
+          <ul>
+            <li><i class="bi bi-laptop"></i> <span data-i18n-html="cat_agent_b1"><strong>Fully local:</strong> a free model in LM Studio is enough, tested with Qwen 3.5 9B on a MacBook Air M1 with 16 GB RAM.</span></li>
+            <li><i class="bi bi-shield-lock"></i> <span data-i18n-html="cat_agent_b2"><strong>Full privacy:</strong> your vault stays end-to-end encrypted; the AI reads notes only inside your browser.</span></li>
+            <li><i class="bi bi-phone"></i> <span data-i18n-html="cat_agent_b3"><strong>Every device:</strong> your vault is reachable from every browser; every change by the agent needs your OK.</span></li>
+          </ul>
+          <a class="btn-primary btn-inline" href="/docs#ai-quickstart"><i class="bi bi-rocket-takeoff"></i> <span data-i18n="cat_agent_cta">Local AI quick start</span></a>
+        </div>
+      </div>
       <ul class="feature-list">
         <li><i class="bi bi-file-earmark-text"></i> <span data-i18n="feat_notes">Markdown notes with live preview</span></li>
         <li><i class="bi bi-folder2-open"></i> <span data-i18n="feat_folders">Nested folders to organize your vault</span></li>
@@ -146,7 +156,7 @@
         <li><i class="bi bi-file-earmark-pdf"></i> <span data-i18n="feat_pdf">Built-in PDF viewer</span></li>
         <li><i class="bi bi-book"></i> <span data-i18n="feat_epub">EPUB e-book reader</span></li>
         <li><i class="bi bi-paperclip"></i> <span data-i18n="feat_attach">Attachments &amp; file uploads</span></li>
-        <li><i class="bi bi-stars"></i> <span data-i18n="feat_ai">Optional AI cat agent &mdash; chat with your vault using your own model (local, self-hosted or cloud)</span></li>
+        <li><i class="bi bi-stars"></i> <a class="text-link" href="/docs#ai-quickstart" data-i18n="feat_ai">Cat Agent: chat with your vault using a fully local AI model</a></li>
         <li><i class="bi bi-search"></i> <span data-i18n="feat_search">Full-text search that runs in your browser</span></li>
         <li><i class="bi bi-box-arrow-down"></i> <span data-i18n="feat_export">Export your whole vault as a decrypted zip</span></li>
         <li><i class="bi bi-shield-lock"></i> <span data-i18n="feat_2fa">Two-factor authentication (2FA)</span></li>
@@ -195,12 +205,9 @@
       </p>
       <div class="storage-options">
         <div class="storage-option-card">
-          <h3><i class="bi bi-cloud"></i> <span data-i18n="deploy_hosted_title">Hosted — bring your own storage</span></h3>
+          <h3><i class="bi bi-cloud"></i> <span data-i18n="deploy_hosted_title">Hosted: bring your storage and AI model</span></h3>
           <p data-i18n="deploy_hosted_desc">
-            Use websidian.fabo011-cloud.de. We run the whole infrastructure for you — SSL,
-            web server, the websidian app, PostgreSQL and server security. You only connect
-            your own storage (Mega S4, any S3-compatible bucket, or a Nextcloud/WebDAV server)
-            and pay that provider directly. Nothing to manage except the storage you choose.
+            Use websidian.fabo011-cloud.de. You bring your storage (Mega S4, any S3 bucket or Nextcloud/WebDAV) and your AI model (e.g. local in LM Studio). We manage the infrastructure: web hosting, SSL, database, scaling, server security and security patches.
           </p>
           <p class="deploy-note" data-i18n="deploy_hosted_donate_note">
             Free to use — if it helps you, a donation toward our server costs is much appreciated.

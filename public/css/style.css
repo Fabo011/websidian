@@ -4100,3 +4100,43 @@ pre.hljs.has-copy:hover .code-copy,
   background: var(--bg-elevated);
   color: var(--text);
 }
+
+/* ===== Landing: Cat Agent highlight ===== */
+.cat-agent-feature {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  margin: 0 0 24px;
+  padding: 20px 22px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-elevated));
+}
+.cat-agent-icon {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent);
+  position: relative;
+}
+.cat-agent-icon::after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  background: var(--on-accent, #1a1208);
+  -webkit-mask: url('/public/images/cat-agent.svg') center / contain no-repeat;
+  mask: url('/public/images/cat-agent.svg') center / contain no-repeat;
+}
+.cat-agent-body { min-width: 0; }
+.cat-agent-body h3 { margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cat-agent-body p { margin: 0 0 10px; }
+.cat-agent-body ul { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cat-agent-body li { display: flex; gap: 8px; align-items: baseline; }
+.cat-agent-body li .bi { color: var(--accent); flex: none; }
+@media (max-width: 600px) {
+  .cat-agent-feature { flex-direction: column; gap: 12px; padding: 16px; }
+  .cat-agent-icon { width: 52px; height: 52px; }
+  .cat-agent-icon::after { inset: 10px; }
+  .cat-agent-body .btn-primary { width: 100%; justify-content: center; }
+}

@@ -56,6 +56,7 @@
           <a href="#storage" data-i18n="toc_storage">Where your vault is stored</a>
           <a href="#connect-storage" data-i18n="toc_connect">Connecting your storage</a>
           <a href="#ai" data-i18n="docs_toc_ai">AI Mode (cat agent)</a>
+          <a href="#ai-quickstart" data-i18n="docs_toc_ai_qs">Local AI quick start</a>
         </nav>
 
       <section class="legal-section" id="what">
@@ -463,23 +464,39 @@
         <p data-i18n-html="docs_ai_p1">Turn it on under <strong>Settings → AI</strong> and connect a model. Then the cat button (bottom right) opens a chat: ask about your notes, search, or let the agent create, edit, rename or trash notes. Every change is shown as a diff and only applied when you confirm it.</p>
         <div class="docs-callout">
           <p data-i18n-html="docs_ai_tested">Tested so far: <strong>local models with LM Studio</strong>. Ollama, OpenRouter, server models and other cloud APIs are built in, but not yet tested by the websidian team.</p>
-          <p data-i18n-html="docs_ai_feedback">Tried one of them? Please tell us what worked and what could be better — at <a href="mailto:websidian@proton.me">websidian@proton.me</a> or as a <a href="https://github.com/Fabo011/websidian/issues" target="_blank" rel="noopener noreferrer">GitHub issue</a>. Every report helps.</p>
+          <p data-i18n-html="docs_ai_feedback">Tried one of them? Please tell us what worked and what could be better. Write to <a href="mailto:websidian@proton.me">websidian@proton.me</a> or open a <a href="https://github.com/Fabo011/websidian/issues" target="_blank" rel="noopener noreferrer">GitHub issue</a>. Every report helps.</p>
         </div>
-        <h3 data-i18n="docs_ai_choose_h">1. Choose how to connect</h3>
-        <ul>
-          <li data-i18n-html="docs_ai_opt_local"><strong>Local model on your computer</strong> — free and private: <a href="#ai-lmstudio">LM Studio</a> or <a href="#ai-ollama">Ollama</a>. Your notes never leave your computer.</li>
-          <li data-i18n-html="docs_ai_opt_server"><strong>Server model</strong> — if your websidian server offers one, pick it with one click. Your questions and the note excerpts the AI reads go through the server to that model.</li>
-          <li data-i18n-html="docs_ai_opt_or"><strong>OpenRouter</strong> — sign in once and choose from hundreds of models. Set a credit limit in your OpenRouter account.</li>
-          <li data-i18n-html="docs_ai_opt_custom"><strong>Own endpoint</strong> — any OpenAI-compatible URL (Mistral, Infomaniak, a self-hosted vLLM, …) plus optional API key.</li>
-        </ul>
-        <h3 id="ai-lmstudio" data-i18n="docs_ai_lms_h">2. Local model with LM Studio — step by step</h3>
-        <p data-i18n-html="docs_ai_lms_in_lms"><strong>In LM Studio</strong></p>
+        <h3 id="ai-quickstart" data-i18n="docs_ai_qs_h">1. Local AI quick start (LM Studio)</h3>
+        <span id="ai-lmstudio"></span>
+        <p data-i18n-html="docs_ai_qs_lead">Run the AI <strong>completely on your own computer</strong>: free, no account, no API costs. Your notes go only from your browser to the model on your machine. Nothing is sent to any AI company. Your vault stays end-to-end encrypted and reachable from every device.</p>
+        <h4 data-i18n="docs_ai_qs1_h">Step 1: Install LM Studio</h4>
         <ol>
-          <li data-i18n-html="docs_ai_lms_1">Install LM Studio from <a href="https://lmstudio.ai" target="_blank" rel="noopener noreferrer">lmstudio.ai</a> and open it.</li>
-          <li data-i18n-html="docs_ai_lms_2">Download a model that supports <strong>tool use</strong> (search for e.g. <code>Qwen2.5 7B Instruct</code> or <code>Llama 3.1 8B Instruct</code>). Without tool use the AI can chat, but cannot read or change your notes.</li>
-          <li data-i18n-html="docs_ai_lms_3">Open the <strong>Developer</strong> tab and load the model. Set the context length to at least <code>8192</code>, so the AI can read whole notes.</li>
-          <li data-i18n-html="docs_ai_lms_4">Open <strong>Settings</strong> of the server and switch on <strong>Enable CORS</strong>. This lets the websidian page in your browser talk to LM Studio.</li>
-          <li data-i18n-html="docs_ai_lms_5">Start the server (status <strong>Running</strong>). It listens on <code>http://localhost:1234</code>.</li>
+          <li data-i18n-html="docs_ai_qs1_1">Download LM Studio from <a href="https://lmstudio.ai/download" target="_blank" rel="noopener noreferrer">lmstudio.ai/download</a>, for macOS (Apple Silicon M1 or newer), Windows and Linux.</li>
+          <li data-i18n-html="docs_ai_qs1_2">Install and open it. macOS: drag LM Studio into <strong>Applications</strong>. Windows: run the installer. Linux: make the AppImage executable and start it.</li>
+        </ol>
+        <h4 data-i18n="docs_ai_qs2_h">Step 2: Download and run a model</h4>
+        <ol>
+          <li data-i18n-html="docs_ai_qs2_1">Open <strong>Discover</strong> (magnifier icon on the left) and search for <code>qwen3.5-9b</code>, or pick a model from the table below that fits your computer.</li>
+          <li data-i18n-html="docs_ai_qs2_2">Choose the <code>Q4_K_M</code> version and click <strong>Download</strong>. Make sure the model shows <strong>Tool use</strong>. Without it the AI can chat, but cannot read or change your notes.</li>
+          <li data-i18n-html="docs_ai_qs2_3">Open the <strong>Developer</strong> tab, click <strong>Select a model to load</strong>, pick it and click <strong>Load Model</strong>. It shows <strong>READY</strong>. The default context length (<code>4096</code>) works well for everyday questions; raise it only if the chat reports that the conversation does not fit.</li>
+        </ol>
+        <p data-i18n-html="docs_ai_models_h"><strong>Which model fits my computer?</strong></p>
+        <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead><tr><th data-i18n="docs_ai_models_th1">Your computer</th><th data-i18n="docs_ai_models_th2">Model to try</th></tr></thead>
+            <tbody>
+              <tr><td data-i18n-html="docs_ai_models_r1a">8 GB RAM</td><td data-i18n-html="docs_ai_models_r1b"><code>qwen3-4b</code> (about 2.5 GB): simple questions; may need more tries for changes.</td></tr>
+              <tr><td data-i18n-html="docs_ai_models_r2a"><strong>16 GB RAM</strong>, e.g. MacBook Air M1</td><td data-i18n-html="docs_ai_models_r2b"><code>qwen/qwen3.5-9b</code> <code>Q4_K_M</code> (about 6.5 GB), <strong>tested by us, works great</strong>: answers questions, creates and edits notes.</td></tr>
+              <tr><td data-i18n-html="docs_ai_models_r3a">32 GB RAM or more</td><td data-i18n-html="docs_ai_models_r3b">Larger models with tool use, e.g. <code>qwen3-14b</code> or <code>qwen3-30b-a3b</code>: better answers, longer notes.</td></tr>
+              <tr><td data-i18n-html="docs_ai_models_r4a">PC with graphics card (NVIDIA/AMD)</td><td data-i18n-html="docs_ai_models_r4b">Pick a model that fits into the graphics memory (VRAM): 8 GB VRAM → 7–9B models in <code>Q4_K_M</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="settings-hint" data-i18n-html="docs_ai_models_note">Rule of thumb: the model file should use at most about half of your RAM. Close big apps while the AI works. Only <code>qwen/qwen3.5-9b</code> is tested by the websidian team so far.</p>
+        <h4 data-i18n="docs_ai_qs3_h">Step 3: Start the local server</h4>
+        <ol>
+          <li data-i18n-html="docs_ai_qs3_1">In the <strong>Developer</strong> tab, switch <strong>Status</strong> to <strong>Running</strong>. The server listens on <code>http://127.0.0.1:1234</code>.</li>
+          <li data-i18n-html="docs_ai_qs3_2">Open <strong>Server Settings</strong> and switch on <strong>Enable CORS</strong>. This lets the websidian page in your browser talk to LM Studio. Leave <strong>Serve on Local Network</strong> off.</li>
         </ol>
         <figure class="docs-figure">
           <a href="/public/images/local-ai-1.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-1.png?v=<%= v %>" alt="LM Studio: Developer → Local Server, status Running on port 1234, server settings open" loading="lazy" /></a>
@@ -489,12 +506,12 @@
           <a href="/public/images/local-ai-2.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-2.png?v=<%= v %>" alt="LM Studio server settings: switch on Enable CORS" loading="lazy" /></a>
           <figcaption data-i18n="docs_ai_img2">LM Studio server settings: switch on Enable CORS</figcaption>
         </figure>
-        <p data-i18n-html="docs_ai_lms_in_ws"><strong>In websidian</strong></p>
+        <h4 data-i18n="docs_ai_qs4_h">Step 4: Connect websidian</h4>
         <ol>
           <li data-i18n-html="docs_ai_ws_1">Open <strong>Settings → AI</strong> and tick <strong>Enable AI Mode</strong>.</li>
           <li data-i18n-html="docs_ai_ws_2">Click <strong>Add custom endpoint</strong>. Name: <code>LM Studio</code>, Base URL: <code>http://localhost:1234/v1</code>, API key: leave empty.</li>
           <li data-i18n-html="docs_ai_ws_3">Click <strong>Test connection</strong>. If your browser asks whether websidian may access devices on your local network, click <strong>Allow</strong>.</li>
-          <li data-i18n-html="docs_ai_ws_4">Pick your model from the list and click <strong>Save</strong>. The cat button appears at the bottom right — click it and ask something.</li>
+          <li data-i18n-html="docs_ai_ws_4">Pick your model from the list and click <strong>Save</strong>. The cat button appears at the bottom right. Click it and ask something.</li>
         </ol>
         <figure class="docs-figure">
           <a href="/public/images/local-ai-3.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-3.png?v=<%= v %>" alt="websidian Settings → AI → Add custom endpoint: name, Base URL http://localhost:1234/v1, model" loading="lazy" /></a>
@@ -509,31 +526,39 @@
           <figcaption data-i18n="docs_ai_img5">The model is listed as Ready under Settings → AI</figcaption>
         </figure>
         <figure class="docs-figure">
-          <a href="/public/images/local-ai-6.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-6.png?v=<%= v %>" alt="Done: the cat button appears at the bottom right — click it to chat with your vault" loading="lazy" /></a>
-          <figcaption data-i18n="docs_ai_img6">Done: the cat button appears at the bottom right — click it to chat with your vault</figcaption>
+          <a href="/public/images/local-ai-6.png?v=<%= v %>" target="_blank" rel="noopener"><img class="docs-architecture docs-shot" src="/public/images/local-ai-6.png?v=<%= v %>" alt="Done: the cat button appears at the bottom right. Click it to chat with your vault" loading="lazy" /></a>
+          <figcaption data-i18n="docs_ai_img6">Done: the cat button appears at the bottom right. Click it to chat with your vault</figcaption>
         </figure>
         <p data-i18n-html="docs_ai_trouble_h"><strong>If it does not connect</strong></p>
         <ul>
-          <li data-i18n-html="docs_ai_trouble_ctx">The chat says the conversation does not fit the context window, or answers stay empty: LM Studio loads models with only <code>4096</code> tokens by default. Reload the model with a context length of <code>8192</code> or more.</li>
+          <li data-i18n-html="docs_ai_trouble_ctx">The chat says the conversation does not fit the context window, or answers stay empty: start a new chat, or reload the model in LM Studio with a larger context length (e.g. <code>8192</code>). Long notes and long chats need more.</li>
+          <li data-i18n-html="docs_ai_trouble_v1">"No models available" or "Unexpected endpoint or method": the Base URL must end with <code>/v1</code>, e.g. <code>http://127.0.0.1:1234/v1</code>.</li>
           <li data-i18n-html="docs_ai_trouble_1">Is the LM Studio server running, a model loaded and <strong>Enable CORS</strong> on? Restart the server after changing it.</li>
           <li data-i18n-html="docs_ai_trouble_2">Port changed in LM Studio? Use the same port in the Base URL.</li>
           <li data-i18n-html="docs_ai_trouble_3">Use Chrome, Edge or Firefox on the computer that runs LM Studio. Safari may block connections from a website to your computer.</li>
           <li data-i18n-html="docs_ai_trouble_4">"This model does not support tools": load a model with tool use (see step 2).</li>
-          <li data-i18n-html="docs_ai_trouble_5">On your phone this does not work — the model only runs on your computer. For mobile use, put it behind https (e.g. Tailscale) or use a server model.</li>
+          <li data-i18n-html="docs_ai_trouble_5">On your phone this does not work. The model only runs on your computer. For mobile use, put it behind https (e.g. Tailscale) or use a server model.</li>
         </ul>
-        <h3 id="ai-ollama" data-i18n="docs_ai_ollama_h">3. Local model with Ollama</h3>
+        <h3 data-i18n="docs_ai_choose_h">2. Other ways to connect</h3>
+        <ul>
+          <li data-i18n-html="docs_ai_opt_local"><strong>Local model on your computer</strong>: free and private, with <a href="#ai-quickstart">LM Studio</a> or <a href="#ai-ollama">Ollama</a>. Your notes never leave your computer.</li>
+          <li data-i18n-html="docs_ai_opt_server"><strong>Server model</strong>: if your websidian server offers one, pick it with one click. Your questions and the note excerpts the AI reads go through the server to that model.</li>
+          <li data-i18n-html="docs_ai_opt_or"><strong>OpenRouter</strong>: sign in once and choose from hundreds of models. Set a credit limit in your OpenRouter account.</li>
+          <li data-i18n-html="docs_ai_opt_custom"><strong>Own endpoint</strong>: any OpenAI-compatible URL (Mistral, Infomaniak, a self-hosted vLLM, …) plus optional API key.</li>
+        </ul>
+        <h3 id="ai-ollama" data-i18n="docs_ai_ollama_h">3. Local model with Ollama (not tested yet)</h3>
         <ol>
           <li data-i18n-html="docs_ai_oll_1">Install Ollama from <a href="https://ollama.com" target="_blank" rel="noopener noreferrer">ollama.com</a> and download a model with tool use: <code>ollama pull qwen2.5:7b</code>.</li>
           <li data-i18n-html="docs_ai_oll_2">Allow websidian to connect: quit Ollama and start it with <code>OLLAMA_ORIGINS=https://your-websidian-address ollama serve</code> (Windows/macOS app: set <code>OLLAMA_ORIGINS</code> as an environment variable and restart Ollama).</li>
           <li data-i18n-html="docs_ai_oll_3">In websidian: <strong>Settings → AI → Add custom endpoint</strong>, Base URL <code>http://localhost:11434/v1</code>, then Test connection, pick the model, Save.</li>
         </ol>
-        <h3 data-i18n="docs_ai_chats_h">5. Saved chats &amp; your own prompts</h3>
+        <h3 data-i18n="docs_ai_chats_h">4. Saved chats & your own prompts</h3>
         <ul>
           <li data-i18n-html="docs_ai_chats_1"><strong>Chats</strong> are saved as notes in <code>AI/Chats</code>. Open them again with the clock button in the chat, rename them with the pencil (or in the file tree), delete them like any note. Turn saving off under Settings → AI.</li>
           <li data-i18n-html="docs_ai_chats_2"><strong>Prompts:</strong> every note in <code>AI/Prompts</code> is a prompt. Insert it with the notebook button next to the input. <code>{{input}}</code> is replaced with what you typed, <code>{{date}}</code> with today.</li>
-          <li data-i18n-html="docs_ai_chats_3"><strong>Standing instructions:</strong> write them in <code>AI/Instructions.md</code> (e.g. “answer in German, keep it short”) — they apply to every new chat.</li>
+          <li data-i18n-html="docs_ai_chats_3"><strong>Standing instructions:</strong> write them in <code>AI/Instructions.md</code> (e.g. “answer in German, keep it short”). They apply to every new chat.</li>
         </ul>
-        <h3 data-i18n="docs_ai_privacy_h">6. Encryption &amp; privacy</h3>
+        <h3 data-i18n="docs_ai_privacy_h">5. Encryption & privacy</h3>
         <p data-i18n="docs_ai_enc_p">With an encrypted vault the AI searches by keywords inside your browser, so it may find less than in an unencrypted vault; reading, creating and editing works fully. Your model settings and API keys are encrypted with your vault key.</p>
       </section>
 
@@ -696,7 +721,7 @@ volumes:
 
       <section class="legal-section" id="self-host-ai">
         <h2 data-i18n="docs_shai_h">AI Mode for self-hosters</h2>
-        <p data-i18n-html="docs_shai_p1">AI Mode is on by default (<code>AI_ENABLED=true</code>); users always can connect their own model. To offer <strong>your</strong> model to every user, point websidian at any OpenAI-compatible server — LM Studio, Ollama, vLLM, llama.cpp, or <a href="https://github.com/BerriAI/litellm" target="_blank" rel="noopener noreferrer">LiteLLM</a> (open source gateway for many providers, with per-key budgets):</p>
+        <p data-i18n-html="docs_shai_p1">AI Mode is on by default (<code>AI_ENABLED=true</code>); users can always connect their own model. To offer <strong>your</strong> model to every user, point websidian at any OpenAI-compatible server: LM Studio, Ollama, vLLM, llama.cpp, or <a href="https://github.com/BerriAI/litellm" target="_blank" rel="noopener noreferrer">LiteLLM</a> (open-source gateway for many providers, with per-key budgets):</p>
         <pre><code>AI_PROVIDER_URL=http://lmstudio:1234/v1   # Ollama: http://ollama:11434/v1
 AI_PROVIDER_NAME=Company AI
 AI_PROVIDER_MODELS=qwen2.5-7b-instruct     # optional allow-list
